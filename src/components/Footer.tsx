@@ -1,159 +1,132 @@
 import React from 'react';
+import { PHOTOS, type SitePhoto } from '../lib/fotos';
 import { SaquaOnLogo } from './Logo';
-import { ShieldCheck, Phone, Heart, ExternalLink, MapPin, Mail } from 'lucide-react';
 
 interface FooterProps {
   onOpenMerchantModal: () => void;
   onOpenAppPreview: () => void;
 }
 
+const LagoonShore: React.FC = () => (
+  <div className="relative" aria-hidden="true">
+    <svg viewBox="0 0 1440 130" preserveAspectRatio="none" className="block h-24 w-full md:h-32">
+      <path
+        d="M0 34C130 12 250 58 420 46S700 6 880 24s300 44 560 6V130H0Z"
+        style={{ fill: 'var(--areia-molhada)' }}
+      />
+      <path
+        d="M0 52C130 30 250 74 420 64S700 26 880 42s300 44 560 8V130H0Z"
+        style={{ fill: 'var(--lagoa-rasa)' }}
+      />
+      <path
+        d="M0 98C140 78 280 116 440 104S720 72 900 88s300 36 540 10V131H0Z"
+        style={{ fill: 'var(--lagoa)' }}
+      />
+    </svg>
+    <svg viewBox="-60 -80 120 160" className="absolute right-[9%] bottom-0 h-24 rotate-[58deg] overflow-visible md:h-28">
+      <path d="M0-66C19-46 25-8 22 34Q19 50 0 50Q-19 50-22 34C-25-8-19-46 0-66Z" fill="#04222c" opacity=".35" transform="translate(9 7)" />
+      <path d="M0-66C19-46 25-8 22 34Q19 50 0 50Q-19 50-22 34C-25-8-19-46 0-66Z" fill="#fff" />
+      <path d="M0-50C13-34 18-6 16 30Q14 41 0 41Q-14 41-16 30C-18-6-13-34 0-50Z" fill="#C9B48C" />
+      <path d="M-16-12H16V-3H-16ZM-17 18H17V27H-17Z" fill="#fff" />
+    </svg>
+  </div>
+);
+
 export const Footer: React.FC<FooterProps> = ({ onOpenMerchantModal, onOpenAppPreview }) => {
+  const link = 'inline-block cursor-pointer py-1 text-left decoration-2 underline-offset-4 hover:underline';
+  const heading = 'mb-3 font-display text-xl font-bold';
+
   return (
-    <footer className="bg-[#0A1E2F] text-white pt-16 pb-24 lg:pb-16 border-t border-slate-800">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 mb-12">
-          {/* Col 1 & 2: Brand and Description */}
-          <div className="lg:col-span-2">
-            <SaquaOnLogo variant="full" size="md" inverted className="mb-4" />
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-sm mb-6">
-              A plataforma digital oficial para centralização de informações marítimas, meteorológicas,
-              comerciais e esportivas do município de Saquarema (RJ). Desenvolvida para fortalecer o turismo
-              sustentável e impulsionar a economia local.
+    <footer className="sobre-mar mt-auto text-white">
+      <LagoonShore />
+      <div className="bg-lagoa pt-10 pb-28 min-[1080px]:pb-12">
+        <div className="lado grid gap-x-12 gap-y-10 sm:grid-cols-2 lg:grid-cols-[1.7fr_1fr_1fr_1.2fr]">
+          <div>
+            <SaquaOnLogo variant="full" size="md" inverted />
+            <p className="mt-5 max-w-[34em]">
+              A plataforma digital oficial para centralização de informações marítimas, meteorológicas, comerciais e
+              esportivas do município de Saquarema (RJ). Desenvolvida para fortalecer o turismo sustentável e impulsionar
+              a economia local.
             </p>
-
-            <div className="flex flex-col gap-2 text-xs text-slate-400">
-              <div className="flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-[#4FA8D8]" />
-                <span>Saquarema, Região dos Lagos — Rio de Janeiro, Brasil</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Mail className="w-4 h-4 text-[#4FA8D8]" />
-                <span>contato@saquaon.com.br</span>
-              </div>
-            </div>
+            <p className="mt-5">Saquarema, Região dos Lagos, Rio de Janeiro</p>
+            <p>contato@saquaon.com.br</p>
           </div>
 
-          {/* Col 3: Navegação Rápida */}
           <div>
-            <h4 className="text-sm font-bold uppercase tracking-wider text-[#4FA8D8] mb-4">
-              Navegação
-            </h4>
-            <ul className="space-y-2.5 text-xs sm:text-sm text-slate-300">
-              <li>
-                <a href="#radar" className="hover:text-white transition-colors">
-                  Radar do Mar ao Vivo
-                </a>
-              </li>
-              <li>
-                <a href="#encontre-sua-praia" className="hover:text-white transition-colors">
-                  Achar Minha Praia Ideal
-                </a>
-              </li>
-              <li>
-                <a href="#marketplace" className="hover:text-white transition-colors">
-                  Quiosques & Comércio Local
-                </a>
-              </li>
-              <li>
-                <a href="#eventos" className="hover:text-white transition-colors">
-                  WSL & Calendário de Eventos
-                </a>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={onOpenAppPreview}
-                  className="hover:text-white transition-colors text-left cursor-pointer"
-                >
-                  Alertas de Boas Ondas
-                </button>
-              </li>
+            <h2 className={heading}>Navegação</h2>
+            <ul>
+              <li><a href="#/mar" className={link}>Mar agora</a></li>
+              <li><a href="#encontre-sua-praia" className={link}>Achar minha praia</a></li>
+              <li><a href="#/quiosques" className={link}>Quiosques e mapa</a></li>
+              <li><a href="#/eventos" className={link}>Eventos e WSL</a></li>
+              <li><a href="#/comunidade" className={link}>Comunidade</a></li>
+              <li><a href="#/historia" className={link}>História</a></li>
+              <li><button type="button" onClick={onOpenAppPreview} className={link}>Alertas de boas ondas</button></li>
             </ul>
           </div>
 
-          {/* Col 4: Comerciantes & Parcerias */}
           <div>
-            <h4 className="text-sm font-bold uppercase tracking-wider text-[#4FA8D8] mb-4">
-              Para Empresas
-            </h4>
-            <ul className="space-y-2.5 text-xs sm:text-sm text-slate-300">
-              <li>
-                <button
-                  type="button"
-                  onClick={onOpenMerchantModal}
-                  className="hover:text-white transition-colors text-left cursor-pointer font-bold text-white"
-                >
-                  Cadastrar Estabelecimento
-                </button>
-              </li>
-              <li>
-                <a href="#comerciantes" className="hover:text-white transition-colors">
-                  Planos de Impulsionamento
-                </a>
-              </li>
-              <li>
-                <a href="#comerciantes" className="hover:text-white transition-colors">
-                  Simulador de Faturamento
-                </a>
-              </li>
-              <li>
-                <span className="text-slate-500 text-xs">Apoio a Ambulantes Credenciados</span>
-              </li>
-              <li>
-                <span className="text-slate-500 text-xs">Parcerias com Pousadas e Escolas</span>
-              </li>
+            <h2 className={heading}>Para empresas</h2>
+            <ul>
+              <li><button type="button" onClick={onOpenMerchantModal} className={`${link} font-bold`}>Cadastrar estabelecimento</button></li>
+              <li><a href="#/comerciantes" className={link}>Planos de impulsionamento</a></li>
+              <li><a href="#/comerciantes" className={link}>Simulador de faturamento</a></li>
+              <li className="py-1">Apoio a ambulantes credenciados</li>
+              <li className="py-1">Parcerias com pousadas e escolas</li>
             </ul>
           </div>
 
-          {/* Col 5: Segurança & Utilidade Pública */}
           <div>
-            <h4 className="text-sm font-bold uppercase tracking-wider text-emerald-400 mb-4 flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4" />
-              <span>Emergência & Apoio</span>
-            </h4>
-            <div className="space-y-3 text-xs text-slate-300">
-              <div className="bg-white/5 p-3 rounded-xl border border-white/10">
-                <span className="text-[10px] uppercase font-bold text-slate-400 block">
-                  Corpo de Bombeiros / Guarda-Vidas
-                </span>
-                <span className="text-sm font-black text-white flex items-center gap-1 mt-0.5">
-                  <Phone className="w-3.5 h-3.5 text-red-400" />
-                  Disque 193
-                </span>
-              </div>
-
-              <div className="bg-white/5 p-3 rounded-xl border border-white/10">
-                <span className="text-[10px] uppercase font-bold text-slate-400 block">
-                  Defesa Civil de Saquarema
-                </span>
-                <span className="text-sm font-black text-white flex items-center gap-1 mt-0.5">
-                  <Phone className="w-3.5 h-3.5 text-amber-400" />
-                  Disque 199
-                </span>
-              </div>
-            </div>
+            <h2 className={heading}>Emergência</h2>
+            <a href="tel:193" className="group block">
+              <span className="block font-display text-6xl leading-none font-extrabold text-sol">193</span>
+              <span className="mt-1 block group-hover:underline">Bombeiros e guarda-vidas</span>
+            </a>
+            <a href="tel:199" className="group mt-5 block">
+              <span className="block font-display text-6xl leading-none font-extrabold text-sol">199</span>
+              <span className="mt-1 block group-hover:underline">Defesa Civil de Saquarema</span>
+            </a>
           </div>
         </div>
 
-        {/* Institutional & Academic Note (from the document) */}
-        <div className="pt-8 border-t border-slate-800 text-xs text-slate-400 flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2 text-center md:text-left">
-            <span>
+        <div className="lado mt-12">
+          <details className="border-t border-white/30 pt-5">
+            <summary className="w-fit cursor-pointer font-bold underline-offset-4 hover:underline">Créditos das fotos</summary>
+            <p className="mt-3 max-w-[60em]">
+              Fotos reais de Saquarema, recortadas e com cor e tamanho ajustados para o site. As versões ajustadas seguem a
+              mesma licença da original.
+            </p>
+            <ul className="mt-3 grid gap-x-10 gap-y-1.5 md:grid-cols-2">
+              {(Object.values(PHOTOS) as SitePhoto[]).map((p) => (
+                <li key={p.base}>
+                  <a href={p.source} target="_blank" rel="noreferrer" className="underline underline-offset-4">
+                    {p.title}
+                  </a>
+                  , de {p.author} (
+                  <a href={p.licenseUrl} target="_blank" rel="noreferrer" className="underline underline-offset-4">
+                    {p.license}
+                  </a>
+                  )
+                </li>
+              ))}
+            </ul>
+          </details>
+
+          <div className="mt-5 flex flex-wrap justify-between gap-x-10 gap-y-3 border-t border-white/30 pt-5 text-sm">
+            <p className="max-w-[44em]">
               Projeto concebido academicamente pela <strong>Universidade de Vassouras</strong> (Práticas Extensionistas
               Integradoras III) sob as diretrizes da <strong>LGPD</strong> (Lei 13.709/2018).
-            </span>
-          </div>
-
-          <div className="flex items-center gap-3 sm:gap-4 text-[11px] text-slate-400 flex-wrap justify-center md:justify-end">
-            <a href="https://www.saquarema.rj.gov.br/" target="_blank" rel="noreferrer" className="hover:text-white transition-colors underline underline-offset-2">
-              Prefeitura de Saquarema
-            </a>
-            <span>•</span>
-            <span>Privacidade Protegida</span>
-            <span>•</span>
-            <span>Termos de Uso</span>
-            <span>•</span>
-            <span>© {new Date().getFullYear()} SAQUA ON</span>
+            </p>
+            <ul className="flex flex-wrap gap-x-6 gap-y-1">
+              <li>
+                <a href="https://www.saquarema.rj.gov.br/" target="_blank" rel="noreferrer" className="underline underline-offset-4">
+                  Prefeitura de Saquarema
+                </a>
+              </li>
+              <li>Privacidade Protegida</li>
+              <li>Termos de Uso</li>
+              <li>© {new Date().getFullYear()} SAQUA ON</li>
+            </ul>
           </div>
         </div>
       </div>

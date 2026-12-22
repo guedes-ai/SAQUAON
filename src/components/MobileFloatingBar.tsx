@@ -1,52 +1,35 @@
 import React from 'react';
-import { Waves, Compass, Store, Volume2 } from 'lucide-react';
-import { oceanAudio } from '../utils/oceanAudio';
+import { Compass, MapPin, Store, Waves } from 'lucide-react';
 
 interface MobileFloatingBarProps {
   onOpenMerchantModal: () => void;
-  onOpenAppPreview: () => void;
 }
 
-export const MobileFloatingBar: React.FC<MobileFloatingBarProps> = ({
-  onOpenMerchantModal,
-  onOpenAppPreview,
-}) => {
+export const MobileFloatingBar: React.FC<MobileFloatingBarProps> = ({ onOpenMerchantModal }) => {
+  const item = 'flex min-h-14 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl text-sm leading-tight font-bold active:bg-areia-clara';
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-40 bg-[#FAF5EE]/95 backdrop-blur-md border-t border-[#004F8A]/15 py-2 px-3 lg:hidden shadow-[0_-4px_16px_rgba(0,0,0,0.08)]">
-      <div className="grid grid-cols-4 gap-1 items-center max-w-md mx-auto">
-        <a
-          href="#radar"
-          className="flex flex-col items-center justify-center text-center p-1 rounded-xl text-slate-700 hover:text-[#004F8A] active:scale-95 transition-all"
-        >
-          <Waves className="w-5 h-5 text-[#004F8A]" />
-          <span className="text-[10px] font-bold mt-0.5">Radar Mar</span>
+    <nav
+      aria-label="Atalhos"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-linha bg-papel px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] text-tinta min-[1080px]:hidden"
+    >
+      <div className="mx-auto grid max-w-md grid-cols-4 gap-1">
+        <a href="#radar" className={item}>
+          <Waves className="h-6 w-6 text-elo" />
+          Mar
         </a>
-
-        <a
-          href="#encontre-sua-praia"
-          className="flex flex-col items-center justify-center text-center p-1 rounded-xl text-slate-700 hover:text-[#004F8A] active:scale-95 transition-all"
-        >
-          <Compass className="w-5 h-5 text-[#004F8A]" />
-          <span className="text-[10px] font-bold mt-0.5">Meu Ponto</span>
+        <a href="#encontre-sua-praia" className={item}>
+          <Compass className="h-6 w-6 text-elo" />
+          Achar praia
         </a>
-
-        <a
-          href="#marketplace"
-          className="flex flex-col items-center justify-center text-center p-1 rounded-xl text-slate-700 hover:text-[#004F8A] active:scale-95 transition-all"
-        >
-          <Store className="w-5 h-5 text-[#004F8A]" />
-          <span className="text-[10px] font-bold mt-0.5">Quiosques</span>
+        <a href="#/quiosques" className={item}>
+          <MapPin className="h-6 w-6 text-elo" />
+          Lugares
         </a>
-
-        <button
-          type="button"
-          onClick={onOpenMerchantModal}
-          className="flex flex-col items-center justify-center text-center p-1 rounded-xl bg-[#004F8A] text-white active:scale-95 transition-all shadow-xs"
-        >
-          <span className="text-[10px] font-black uppercase text-[#4FA8D8]">Comércio</span>
-          <span className="text-[10px] font-extrabold leading-none mt-0.5">Anunciar</span>
+        <button type="button" onClick={onOpenMerchantModal} className={`${item} bg-sol text-noite active:bg-sol`}>
+          <Store className="h-6 w-6" />
+          Anunciar
         </button>
       </div>
-    </div>
+    </nav>
   );
 };

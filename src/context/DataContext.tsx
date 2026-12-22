@@ -1,8 +1,13 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../lib/api';
+import { SEA_REFRESH_MS, fetchSeaReport } from '../lib/mar';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { translateDbError } from '../lib/validation';
-import type { BeachCondition, KioskMerchant, LocalEvent, MerchantTier, Testimonial } from '../types';
+import type { BeachCondition, KioskMerchant, LocalEvent, MerchantTier, SeaReport, Testimonial } from '../types';
+
+const SEA_MAX_AGE_MS = 60 * 60 * 1000;
+
+type SeaStatus = 'carregando' | 'ok' | 'erro';
 
 interface DataContextValue {
   beaches: BeachCondition[];
@@ -10,10 +15,14 @@ interface DataContextValue {
   events: LocalEvent[];
   testimonials: Testimonial[];
   plans: MerchantTier[];
+  sea: SeaReport | null;
+  seaStatus: SeaStatus;
+  reloadSea: () => Promise<void>;
   loading: boolean;
   error: string | null;
   reload: () => Promise<void>;
   refreshMerchants: () => Promise<void>;
+  refreshEvents: () => Promise<void>;
 }
 
 const DataContext = createContext<DataContextValue | null>(null);
@@ -24,6 +33,9 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [events, setEvents] = useState<LocalEvent[]>([]);
   const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
   const [plans, setPlans] = useState<MerchantTier[]>([]);
+  const [sea, setSea] = useState<SeaReport | null>(null);
+  const [seaStatus, setSeaStatus] = useState<SeaStatus>('carregando');
+  const seaLoadedAt = useRef(0);
   const [loading, setLoading] = useState<boolean>(isSupabaseConfigured);
   const [error, setError] = useState<string | null>(
     isSupabaseConfigured ? null : 'O Supabase ainda não foi configurado (arquivo .env).'
@@ -61,13 +73,54 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
+  const refreshEvents = useCallback(async () => {
+    if (!isSupabaseConfigured) return;
+    try {
+      setEvents(await api.fetchEventos());
+    } catch (err) {
+      setError(translateDbError(err));
+    }
+  }, []);
+
+  const loadSea = useCallback(async () => {
+    try {
+      setSea(await fetchSeaReport());
+      seaLoadedAt.current = Date.now();
+      setSeaStatus('ok');
+    } catch (err) {
+      console.warn('Previsão do mar indisponível:', err);
+      if (Date.now() - seaLoadedAt.current > SEA_MAX_AGE_MS) {
+        setSea(null);
+        setSeaStatus('erro');
+      }
+    }
+  }, []);
+
+  const reloadSea = useCallback(async () => {
+    setSeaStatus('carregando');
+    await loadSea();
+  }, [loadSea]);
+
   useEffect(() => {
     void reload();
   }, [reload]);
 
+  useEffect(() => {
+    const refreshIfOld = () => {
+      if (!document.hidden && Date.now() - seaLoadedAt.current >= SEA_REFRESH_MS) void loadSea();
+    };
+    void loadSea();
+    const timer = window.setInterval(refreshIfOld, 60_000);
+    document.addEventListener('visibilitychange', refreshIfOld);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refreshIfOld);
+    };
+  }, [loadSea]);
+
   const value = useMemo(
-    () => ({ beaches, merchants, events, testimonials, plans, loading, error, reload, refreshMerchants }),
-    [beaches, merchants, events, testimonials, plans, loading, error, reload, refreshMerchants]
+    () => ({ beaches, merchants, events, testimonials, plans, sea, seaStatus, reloadSea, loading, error, reload, refreshMerchants, refreshEvents }),
+    [beaches, merchants, events, testimonials, plans, sea, seaStatus, reloadSea, loading, error, reload, refreshMerchants, refreshEvents]
   );
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;

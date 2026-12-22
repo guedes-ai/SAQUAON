@@ -3,7 +3,6 @@ export interface FieldResult {
   error?: string;
 }
 
-// ---------------------------------------------------------------- e-mail
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export function validateEmail(raw: string): FieldResult {
@@ -15,7 +14,6 @@ export function validateEmail(raw: string): FieldResult {
   return { value };
 }
 
-// ----------------------------------------------------------------- senha
 export interface PasswordRule {
   id: 'tamanho' | 'letra' | 'numero';
   label: string;
@@ -37,7 +35,6 @@ const COMMON_PASSWORDS = new Set([
 
 export function validateNewPassword(password: string): string | undefined {
   if (!password) return 'Crie uma senha.';
-  // o bcrypt do Supabase só considera os primeiros 72 bytes
   if (new TextEncoder().encode(password).length > 72) return 'A senha pode ter no máximo 72 caracteres.';
   if (checkPasswordRules(password).some((rule) => !rule.ok)) {
     return 'Sua senha precisa ter no mínimo 8 caracteres, com letras e números.';
@@ -46,7 +43,6 @@ export function validateNewPassword(password: string): string | undefined {
   return undefined;
 }
 
-// ------------------------------------------------------------------ nomes
 const NAME_RE = /^[\p{L}][\p{L}\p{M}' .-]*$/u;
 
 export function validatePersonName(raw: string): FieldResult {
@@ -73,7 +69,6 @@ export function validateOptionalText(raw: string, max: number, label: string): F
   return { value };
 }
 
-// ------------------------------------------------------------- telefone BR
 const DDDS_VALIDOS = new Set([
   11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 24, 27, 28, 31, 32, 33, 34, 35, 37, 38,
   41, 42, 43, 44, 45, 46, 47, 48, 49, 51, 53, 54, 55, 61, 62, 63, 64, 65, 66, 67, 68, 69,
@@ -103,7 +98,6 @@ export function formatWhatsappDisplay(full: string): string {
   return full;
 }
 
-// -------------------------------------------------------------- Instagram
 export function validateInstagram(raw: string): FieldResult {
   let value = raw.trim();
   if (!value) return { value: '' };
@@ -114,7 +108,6 @@ export function validateInstagram(raw: string): FieldResult {
   return { value: `@${value}` };
 }
 
-// ------------------------------------------------------------- avaliação
 export function validateReview(nota: number, comentario: string): { nota?: string; comentario?: string } {
   const errors: { nota?: string; comentario?: string } = {};
   if (!Number.isInteger(nota) || nota < 1 || nota > 5) errors.nota = 'Escolha de 1 a 5 estrelas.';
@@ -122,7 +115,6 @@ export function validateReview(nota: number, comentario: string): { nota?: strin
   return errors;
 }
 
-// ------------------------------------------------- tradução de mensagens
 interface AnyError {
   code?: string;
   status?: number;

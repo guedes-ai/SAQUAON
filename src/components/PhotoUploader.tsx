@@ -7,13 +7,13 @@ import { translateDbError } from '../lib/validation';
 interface PhotoUploaderProps {
   urls: string[];
   onChange: (urls: string[]) => void;
-  /** subpasta dentro da pasta do usuário (ex.: id do estabelecimento) */
   folder: string;
   max: number;
   label?: string;
+  deferRemove?: boolean;
 }
 
-export const PhotoUploader: React.FC<PhotoUploaderProps> = ({ urls, onChange, folder, max, label = 'Adicionar foto' }) => {
+export const PhotoUploader: React.FC<PhotoUploaderProps> = ({ urls, onChange, folder, max, label = 'Adicionar foto', deferRemove = false }) => {
   const { user } = useAuth();
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -41,22 +41,22 @@ export const PhotoUploader: React.FC<PhotoUploaderProps> = ({ urls, onChange, fo
 
   const remove = (url: string) => {
     onChange(urls.filter((u) => u !== url));
-    void api.removerFoto(url).catch(() => undefined);
+    if (!deferRemove) void api.removerFoto(url).catch(() => undefined);
   };
 
   return (
     <div>
       <div className="flex flex-wrap gap-2.5">
         {urls.map((url) => (
-          <div key={url} className="relative w-24 h-24 rounded-xl overflow-hidden border border-slate-200 group">
-            <img src={url} alt="" className="w-full h-full object-cover" loading="lazy" />
+          <div key={url} className="relative h-28 w-28 overflow-hidden rounded-xl border border-linha">
+            <img src={url} alt="" className="h-full w-full object-cover" loading="lazy" />
             <button
               type="button"
               onClick={() => remove(url)}
               aria-label="Remover foto"
-              className="absolute top-1 right-1 bg-black/60 hover:bg-red-600 text-white rounded-full p-1 cursor-pointer"
+              className="absolute top-1.5 right-1.5 flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg bg-[#06283d]/80 text-white hover:bg-[#c0331a]"
             >
-              <Trash2 className="w-3.5 h-3.5" />
+              <Trash2 className="h-4.5 w-4.5" />
             </button>
           </div>
         ))}
@@ -65,9 +65,9 @@ export const PhotoUploader: React.FC<PhotoUploaderProps> = ({ urls, onChange, fo
             type="button"
             disabled={busy}
             onClick={() => inputRef.current?.click()}
-            className="w-24 h-24 rounded-xl border-2 border-dashed border-slate-300 text-slate-500 hover:border-[#4FA8D8] hover:text-[#004F8A] flex flex-col items-center justify-center gap-1 text-[11px] font-bold cursor-pointer disabled:opacity-60"
+            className="flex h-28 w-28 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-tinta/45 px-2 text-sm leading-tight font-bold text-suave hover:border-elo hover:text-elo disabled:opacity-60"
           >
-            {busy ? <Loader2 className="w-5 h-5 animate-spin" /> : <ImagePlus className="w-5 h-5" />}
+            {busy ? <Loader2 className="h-6 w-6 animate-spin" /> : <ImagePlus className="h-6 w-6" />}
             {busy ? 'Enviando' : label}
           </button>
         )}
@@ -80,8 +80,8 @@ export const PhotoUploader: React.FC<PhotoUploaderProps> = ({ urls, onChange, fo
         className="hidden"
         onChange={(e) => void handleFiles(e.target.files)}
       />
-      <p className="text-[11px] text-slate-500 mt-1.5">JPG, PNG ou WebP, até 20 MB. A foto é reduzida automaticamente antes de enviar. Máximo de {max}.</p>
-      {error && <p className="text-xs text-red-600 mt-1" role="alert">{error}</p>}
+      <p className="mt-2 text-sm text-suave">JPG, PNG ou WebP, até 20 MB. A foto é reduzida automaticamente antes de enviar. Máximo de {max}.</p>
+      {error && <p className="mt-1 text-sm text-telha" role="alert">{error}</p>}
     </div>
   );
 };

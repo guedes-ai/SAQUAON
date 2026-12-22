@@ -1,19 +1,10 @@
--- =====================================================================
--- SAQUA ON — Comunidade (publicações, comentários, denúncias),
--- ferramentas do administrador e envio de fotos (Supabase Storage).
--- Rode DEPOIS de 20261104000000_schema_inicial.sql.
--- =====================================================================
-
--- ---------------------------------------------------------------------
--- 1) TABELAS
--- ---------------------------------------------------------------------
 create table public.publicacoes (
   id            uuid primary key default gen_random_uuid(),
   usuario_id    uuid not null references public.usuarios (id) on delete cascade,
   praia_id      uuid references public.praias (id) on delete set null,
   conteudo      text not null check (char_length(btrim(conteudo)) between 3 and 1000),
   foto_url      text check (foto_url is null or foto_url ~* '^https?://'),
-  autor_nome    text not null default '',          -- preenchido por trigger (ex.: "Maria S.")
+  autor_nome    text not null default '',
   status        text not null default 'publicada' check (status in ('publicada', 'oculta')),
   criado_em     timestamptz not null default now(),
   atualizado_em timestamptz not null default now()
@@ -46,9 +37,6 @@ create table public.denuncias (
 );
 create index denuncias_status_idx on public.denuncias (status, criado_em desc);
 
--- ---------------------------------------------------------------------
--- 2) TRIGGERS (nome do autor + limite contra spam)
--- ---------------------------------------------------------------------
 create or replace function private.preencher_autor()
 returns trigger
 language plpgsql
@@ -115,9 +103,6 @@ create trigger comentarios_limite before insert on public.comentarios
 create trigger publicacoes_updated_at before update on public.publicacoes
   for each row execute function private.set_updated_at();
 
--- ---------------------------------------------------------------------
--- 3) RLS
--- ---------------------------------------------------------------------
 alter table public.publicacoes enable row level security;
 alter table public.comentarios enable row level security;
 alter table public.denuncias   enable row level security;
@@ -150,12 +135,8 @@ create policy denuncias_select on public.denuncias for select to authenticated
 create policy denuncias_insert on public.denuncias for insert to authenticated
   with check (usuario_id = (select auth.uid()));
 
--- ---------------------------------------------------------------------
--- 4) PERMISSÕES (GRANT)
--- ---------------------------------------------------------------------
 revoke all on public.publicacoes, public.comentarios, public.denuncias from anon, authenticated;
 
--- visitantes não enxergam o usuario_id de quem publicou
 grant select (id, praia_id, conteudo, foto_url, autor_nome, status, criado_em, atualizado_em)
   on public.publicacoes to anon;
 grant select on public.publicacoes to authenticated;
@@ -171,10 +152,6 @@ grant delete on public.comentarios to authenticated;
 grant select on public.denuncias to authenticated;
 grant insert (usuario_id, alvo_tipo, alvo_id, motivo, detalhe) on public.denuncias to authenticated;
 
--- ---------------------------------------------------------------------
--- 5) FUNÇÕES DO ADMINISTRADOR (UC18–UC20)
---    Todas checam is_admin() por dentro; quem não é admin recebe 42501.
--- ---------------------------------------------------------------------
 create or replace function public.admin_denuncias(p_status text default 'aberta')
 returns table (
   id uuid, alvo_tipo text, alvo_id uuid, motivo text, detalhe text, status text,
@@ -230,7 +207,6 @@ begin
 end;
 $$;
 
--- Oculta (ou reexibe) uma publicação ou um comentário
 create or replace function public.admin_moderar(p_tipo text, p_id uuid, p_ocultar boolean)
 returns void
 language plpgsql
@@ -278,10 +254,6 @@ revoke execute on function public.admin_denuncias(text), public.admin_resolver_d
 grant execute on function public.admin_denuncias(text), public.admin_resolver_denuncia(uuid, text),
   public.admin_moderar(text, uuid, boolean), public.admin_definir_tipo(uuid, text) to authenticated;
 
--- ---------------------------------------------------------------------
--- 6) STORAGE — bucket "fotos" (UC14–UC17 e publicações)
---    Caminho: <id-do-usuário>/<pasta>/<arquivo>. Cada pessoa só mexe na própria pasta.
--- ---------------------------------------------------------------------
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('fotos', 'fotos', true, 5242880, array['image/jpeg', 'image/png', 'image/webp'])
 on conflict (id) do update set

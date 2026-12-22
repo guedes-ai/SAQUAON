@@ -1,294 +1,216 @@
 import React, { useState } from 'react';
-import {
-  Compass,
-  Sparkles,
-  Check,
-  ArrowRight,
-  MapPin,
-  Star,
-  MessageCircle,
-  ShieldCheck,
-  Waves,
-  LifeBuoy,
-  UtensilsCrossed,
-  Palmtree,
-} from 'lucide-react';
+import { MessageCircle, Star } from 'lucide-react';
 import { useData } from '../context/DataContext';
+import { merchantHash } from '../lib/links';
+import { formatDecimal, seaSentence } from '../lib/mar';
+import { sortByPlan } from '../lib/plans';
+import type { BeachThing } from '../lib/umbrella';
+import { BeachImage } from './BeachImage';
+import { SeaCredit } from './SeaCredit';
+import { BeachThingDrawing } from './Umbrella';
 
 interface InteractiveFinderProps {
-  onGoToMarketplace: (category?: string) => void;
+  onSeeBeachPlaces: (beachName: string) => void;
 }
 
-type VibeType = 'surf' | 'familia' | 'quiosque' | 'paz';
-
-interface VibeOption {
-  id: VibeType;
-  icon: React.ComponentType<{ className?: string }>;
+interface Wish {
+  id: string;
   title: string;
-  subtitle: string;
-  matchedBeachId: string;
-  matchedKioskId: string;
-  badge: string;
+  text: string;
+  beachId: string;
+  merchantSlug: string;
+  thing: BeachThing;
+  rotation: number;
 }
 
-export const InteractiveFinder: React.FC<InteractiveFinderProps> = ({ onGoToMarketplace }) => {
-  const [selectedVibe, setSelectedVibe] = useState<VibeType>('surf');
-  const [requireShower, setRequireShower] = useState<boolean>(true);
-  const [requirePetFriendly, setRequirePetFriendly] = useState<boolean>(false);
-  const { beaches, merchants, loading } = useData();
+const WISHES: Wish[] = [
+  {
+    id: 'surf',
+    title: 'Surf de alta performance',
+    text: 'Ondas tubulares, esquerdas lendárias e clima da WSL',
+    beachId: 'itauna',
+    merchantSlug: 'escola-surf-saqua',
+    thing: 'prancha',
+    rotation: 38,
+  },
+  {
+    id: 'familia',
+    title: 'Família e crianças pequenas',
+    text: 'Lagoa sem ondas e com sombra. Fique sempre perto das crianças',
+    beachId: 'lagoa',
+    merchantSlug: 'sup-lagoa-aventura',
+    thing: 'boia',
+    rotation: 0,
+  },
+  {
+    id: 'quiosque',
+    title: 'Petiscos, caipirinha e música',
+    text: 'Pastel de camarão, peixe frito, cerveja gelada e ducha doce',
+    beachId: 'vila',
+    merchantSlug: 'cabana-vila-mar',
+    thing: 'coco',
+    rotation: 0,
+  },
+  {
+    id: 'paz',
+    title: 'Sossego, natureza e descanso',
+    text: 'Areia espaçosa, tranquilidade para ler e contemplar o mar',
+    beachId: 'jacone',
+    merchantSlug: '',
+    thing: 'canga',
+    rotation: 24,
+  },
+];
 
-  const vibeOptions: VibeOption[] = [
-    {
-      id: 'surf',
-      icon: Waves,
-      title: 'Quero Surf de Alta Performance',
-      subtitle: 'Ondas tubulares, esquerdas lendárias e clima da WSL',
-      matchedBeachId: 'itauna',
-      matchedKioskId: 'escola-surf-saqua',
-      badge: 'Capital Nacional do Surf',
-    },
-    {
-      id: 'familia',
-      icon: LifeBuoy,
-      title: 'Família & Crianças Pequenas',
-      subtitle: 'Águas calmas, segurança, sombra e sem perigo de correnteza',
-      matchedBeachId: 'lagoa',
-      matchedKioskId: 'sup-lagoa-aventura',
-      badge: 'Zero Correnteza • Água Morna',
-    },
-    {
-      id: 'quiosque',
-      icon: UtensilsCrossed,
-      title: 'Petiscos, Caipirinha & Música',
-      subtitle: 'Pastel de camarão, peixe frito, cerveja gelada e ducha doce',
-      matchedBeachId: 'vila',
-      matchedKioskId: 'quiosque-do-russo',
-      badge: 'Orla Gastronômica',
-    },
-    {
-      id: 'paz',
-      icon: Palmtree,
-      title: 'Sossego, Natureza & Descanso',
-      subtitle: 'Areia espaçosa, tranquilidade para ler e contemplar o mar',
-      matchedBeachId: 'jacone',
-      matchedKioskId: 'mate-artesanal-ze',
-      badge: 'Paz & Desconexão',
-    },
-  ];
+const EXTRAS = [
+  { id: 'ducha', label: 'Tem ducha', test: /ducha/i },
+  { id: 'pet', label: 'Aceita animais', test: /pet|anima/i },
+];
 
-  const currentVibe = vibeOptions.find((v) => v.id === selectedVibe)!;
-  const matchedBeach = beaches.find((b) => b.id === currentVibe.matchedBeachId);
-  // primeiro o ponto sugerido para essa vibe; se ele não existir mais, qualquer um da mesma praia
-  const matchedKiosk =
-    merchants.find((k) => k.slug === currentVibe.matchedKioskId) ??
-    merchants.find((k) => k.beach === matchedBeach?.name);
+export const InteractiveFinder: React.FC<InteractiveFinderProps> = ({ onSeeBeachPlaces }) => {
+  const [wishId, setWishId] = useState(WISHES[0].id);
+  const [extras, setExtras] = useState<string[]>([]);
+  const { beaches, merchants, loading, sea } = useData();
 
-  if (!matchedBeach) {
-    return (
-      <section id="encontre-sua-praia" className="py-16 lg:py-24 bg-white scroll-mt-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-sm text-slate-500">
-          {loading ? 'Carregando sugestões...' : 'Sugestões indisponíveis no momento.'}
-        </div>
-      </section>
-    );
-  }
+  const wish = WISHES.find((w) => w.id === wishId)!;
+  const beach = beaches.find((b) => b.id === wish.beachId);
+  const now = sea?.beaches[wish.beachId];
+
+  const wanted = EXTRAS.filter((e) => extras.includes(e.id));
+  const places = sortByPlan(merchants.filter((m) => m.beach === beach?.name)).sort(
+    (a, b) => Number(b.slug === wish.merchantSlug) - Number(a.slug === wish.merchantSlug)
+  );
+  const place = places.find((m) => wanted.every((e) => m.amenities.some((a) => e.test.test(a))));
+
+  const toggle = (id: string) => setExtras((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]));
 
   return (
-    <section id="encontre-sua-praia" className="py-16 lg:py-24 bg-white scroll-mt-20">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <div className="text-center max-w-3xl mx-auto mb-12">
-          <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#004F8A] bg-[#004F8A]/10 px-3.5 py-1.5 rounded-full mb-3">
-            <Compass className="w-3.5 h-3.5 text-[#4FA8D8]" />
-            <span>Guia Personalizado em 2 Cliques</span>
+    <section id="encontre-sua-praia" className="secao lado scroll-mt-10 bg-areia-clara">
+      <h2 className="titulo">Qual é a sua vibe de praia hoje?</h2>
+      <p className="mt-4 max-w-[36em] text-lg">
+        Escolha o que você quer fazer e veja a praia que mais combina, com a previsão de agora.
+      </p>
+
+      <div className="mt-10 grid gap-x-14 gap-y-10 lg:grid-cols-[1fr_1.25fr]">
+        <div>
+          <div role="radiogroup" aria-label="O que você quer fazer" className="grid gap-2">
+            {WISHES.map((w) => {
+              const on = w.id === wishId;
+              return (
+                <label
+                  key={w.id}
+                  className={`flex cursor-pointer items-center gap-5 rounded-2xl py-4 pr-5 pl-4 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-elo ${
+                    on ? 'na-areia bg-papel' : 'hover:bg-papel/60'
+                  }`}
+                >
+                  <input type="radio" name="vibe" checked={on} onChange={() => setWishId(w.id)} className="sr-only" />
+                  <BeachThingDrawing
+                    thing={w.thing}
+                    rotation={w.rotation}
+                    className={`w-20 shrink-0 transition-transform duration-300 ${on ? 'scale-110' : 'scale-85'}`}
+                  />
+                  <span>
+                    <span className="block font-display text-2xl leading-tight font-bold tracking-tight">{w.title}</span>
+                    <span className="mt-1 block text-suave">{w.text}</span>
+                  </span>
+                </label>
+              );
+            })}
           </div>
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black font-display text-[#0A1E2F] tracking-tight">
-            Qual é a sua vibe de praia hoje?
-          </h2>
-          <p className="text-slate-600 text-sm sm:text-base mt-3">
-            O algoritmo do SAQUA ON analisa a previsão marítima ao vivo, vento e estrutura para indicar o local
-            exato para o seu dia perfeito.
-          </p>
+
+          <fieldset className="mt-7">
+            <legend className="mb-2 font-bold">Só me mostre um lugar que:</legend>
+            <div className="flex flex-wrap gap-x-8">
+              {EXTRAS.map((e) => (
+                <label key={e.id} className="flex min-h-11 cursor-pointer items-center gap-3 text-lg">
+                  <input
+                    type="checkbox"
+                    checked={extras.includes(e.id)}
+                    onChange={() => toggle(e.id)}
+                    className="h-6 w-6 cursor-pointer accent-[#004f8a]"
+                  />
+                  {e.label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
         </div>
 
-        {/* 4 Interactive Vibe Choices */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-          {vibeOptions.map((opt) => {
-            const isSelected = selectedVibe === opt.id;
-            const IconComponent = opt.icon;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => setSelectedVibe(opt.id)}
-                className={`flex flex-col text-left p-5 rounded-2xl transition-all duration-200 cursor-pointer border ${
-                  isSelected
-                    ? 'bg-[#004F8A] text-white border-[#004F8A] shadow-xl shadow-[#004F8A]/25 scale-[1.02]'
-                    : 'bg-[#FAF5EE] text-slate-800 border-slate-200 hover:border-[#4FA8D8] hover:bg-slate-50'
-                }`}
-              >
-                <div className="flex items-center justify-between mb-3.5">
-                  <div
-                    className={`w-12 h-12 rounded-xl flex items-center justify-center transition-colors ${
-                      isSelected
-                        ? 'bg-white/20 text-[#4FA8D8]'
-                        : 'bg-[#004F8A]/10 text-[#004F8A]'
-                    }`}
-                  >
-                    <IconComponent className="w-6 h-6" />
-                  </div>
-                  {isSelected && (
-                    <span className="w-6 h-6 rounded-full bg-[#4FA8D8] text-[#004F8A] flex items-center justify-center font-bold text-xs">
-                      <Check className="w-3.5 h-3.5 stroke-[3]" />
-                    </span>
-                  )}
-                </div>
-                <h3 className={`font-bold text-base mb-1 ${isSelected ? 'text-white' : 'text-[#0A1E2F]'}`}>
-                  {opt.title}
-                </h3>
-                <p className={`text-xs leading-relaxed ${isSelected ? 'text-white/80' : 'text-slate-600'}`}>
-                  {opt.subtitle}
-                </p>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Quick Amenities Filter checkmarks */}
-        <div className="flex flex-wrap items-center justify-center gap-3 mb-10 text-xs font-semibold">
-          <span className="text-slate-500 font-bold uppercase tracking-wider text-[11px]">Filtros extras:</span>
-          <button
-            type="button"
-            onClick={() => setRequireShower(!requireShower)}
-            className={`px-3.5 py-1.5 rounded-full border transition-colors cursor-pointer flex items-center gap-1.5 ${
-              requireShower
-                ? 'bg-[#004F8A] text-white border-[#004F8A]'
-                : 'bg-white text-slate-700 border-slate-300 hover:border-slate-400'
-            }`}
-          >
-            <Check className={`w-3.5 h-3.5 ${requireShower ? 'opacity-100' : 'opacity-40'}`} />
-            <span>Exigir Ducha de Água Doce</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setRequirePetFriendly(!requirePetFriendly)}
-            className={`px-3.5 py-1.5 rounded-full border transition-colors cursor-pointer flex items-center gap-1.5 ${
-              requirePetFriendly
-                ? 'bg-[#004F8A] text-white border-[#004F8A]'
-                : 'bg-white text-slate-700 border-slate-300 hover:border-slate-400'
-            }`}
-          >
-            <Check className={`w-3.5 h-3.5 ${requirePetFriendly ? 'opacity-100' : 'opacity-40'}`} />
-            <span>Aceita Animais (Pet Friendly)</span>
-          </button>
-        </div>
-
-        {/* Matched Result Card (Persuasive Recommendation) */}
-        <div className="bg-[#FAF5EE] rounded-3xl p-6 sm:p-8 border border-[#004F8A]/15 shadow-lg relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-80 h-80 bg-[#4FA8D8]/10 rounded-full blur-2xl pointer-events-none" />
-
-          <div className="flex flex-col lg:flex-row gap-8 items-center">
-            {/* Left Result Image */}
-            <div className="w-full lg:w-5/12 shrink-0">
-              <div className="relative rounded-2xl overflow-hidden aspect-4/3 shadow-md group">
-                <img
-                  src={matchedBeach.image}
-                  alt={matchedBeach.name}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  loading="lazy"
-                  referrerPolicy="no-referrer"
-                />
-                <div className="absolute top-3 left-3 bg-[#004F8A] text-white text-[11px] font-black uppercase px-3 py-1 rounded-full shadow-md flex items-center gap-1.5">
-                  <Sparkles className="w-3 h-3 text-[#4FA8D8]" />
-                  <span>Sua Combinação Ideal</span>
-                </div>
-
-                <div className="absolute bottom-3 right-3 bg-black/75 backdrop-blur-sm text-white text-xs font-bold px-3 py-1 rounded-lg">
-                  {matchedBeach.swellHeight} • {matchedBeach.windSpeed}
-                </div>
-              </div>
+        {beach ? (
+          <div aria-live="polite">
+            <div className="sobre-mar relative isolate flex min-h-[340px] flex-col justify-end overflow-hidden rounded-2xl bg-mar p-6 text-white sm:min-h-[440px] sm:p-8">
+              <BeachImage
+                key={beach.id}
+                beach={beach}
+                sizes="(max-width: 1023px) 92vw, 52vw"
+                decorative
+                className="absolute inset-0 -z-20 h-full w-full object-cover"
+              />
+              <div className="absolute inset-0 -z-10 bg-linear-to-t from-[#06283d]/92 via-[#06283d]/50 to-transparent" />
+              <h3 className="text-[clamp(2.25rem,4vw,3.75rem)]">{beach.name}</h3>
+              <p className="mt-3 max-w-[34em] text-lg leading-snug">
+                {beach.tagline}.{now && ` Agora: ${seaSentence(now)}.`}
+              </p>
+              {now && <SeaCredit className="mt-2 text-xs" />}
             </div>
 
-            {/* Right Result Details */}
-            <div className="w-full lg:w-7/12 flex flex-col items-start">
-              <div className="flex items-center gap-2 mb-2">
-                <span className="text-xs font-extrabold text-[#004F8A] bg-[#4FA8D8]/20 px-2.5 py-0.5 rounded-md uppercase">
-                  {currentVibe.badge}
-                </span>
-                <span className="text-xs text-slate-500 font-semibold flex items-center gap-1">
-                  <span>•</span>
-                  <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                  <span>Avaliação 4.9</span>
-                </span>
-              </div>
-
-              <h3 className="text-2xl sm:text-3xl font-black font-display text-[#0A1E2F] mb-2">
-                {matchedBeach.name}
-              </h3>
-
-              <p className="text-sm sm:text-base text-slate-700 leading-relaxed mb-6 font-normal">
-                {matchedBeach.tagline}. Com condições ideais para o seu objetivo de hoje ({currentVibe.title}),
-                vento favorável ({matchedBeach.windDirection}) e águas a {matchedBeach.waterTemp}.
-              </p>
-
-              {/* Recommended Kiosk / Partner inside the beach */}
-              {matchedKiosk && (
-              <div className="w-full bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 mb-6 shadow-xs">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block mb-2">
-                  Ponto Recomendado no SAQUA ON nesta praia:
-                </span>
-
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            {place ? (
+              <div className="mt-7">
+                <p className="text-suave">Um lugar para você nesta praia</p>
+                <div className="mt-1 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
                   <div>
-                    <div className="flex items-center gap-2">
-                      <h4 className="font-bold text-base text-[#0A1E2F]">{matchedKiosk.name}</h4>
-                      {matchedKiosk.verified && <ShieldCheck className="w-4 h-4 text-emerald-600" />}
-                    </div>
-                    {matchedKiosk.featuredDish && (
-                      <p className="text-xs text-slate-600 mt-0.5">
-                        Destaque: <strong className="text-slate-800">{matchedKiosk.featuredDish}</strong>
-                        {matchedKiosk.featuredPrice ? ` (${matchedKiosk.featuredPrice})` : ''}
+                    <h4 className="font-display text-2xl leading-tight font-bold tracking-tight">{place.name}</h4>
+                    {place.reviewCount > 0 && (
+                      <p className="mt-1 flex items-center gap-1.5">
+                        <Star className="h-5 w-5 fill-sol text-sol" aria-hidden="true" />
+                        <strong>{formatDecimal(place.rating)}</strong>
+                        <span className="text-suave">em {place.reviewCount} avaliações</span>
                       </p>
                     )}
-                    <div className="flex items-center gap-2 mt-2">
-                      {matchedKiosk.amenities.slice(0, 3).map((amenity) => (
-                        <span key={amenity} className="text-[10px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md font-medium">
-                          {amenity}
-                        </span>
-                      ))}
-                    </div>
+                    {place.featuredDish && (
+                      <p className="mt-1">
+                        {place.featuredDish}
+                        {place.featuredPrice && <strong>, {place.featuredPrice}</strong>}
+                      </p>
+                    )}
+                    {place.amenities.length > 0 && <p className="mt-1 text-suave">{place.amenities.join(', ')}</p>}
                   </div>
-
-                  <a
-                    href={`https://wa.me/${matchedKiosk.whatsAppNumber}?text=${encodeURIComponent(
-                      `Olá! Vi o ${matchedKiosk.name} no app SAQUA ON e queria informações sobre vagas e cardápio de hoje!`
-                    )}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl flex items-center justify-center gap-1.5 shrink-0 transition-colors shadow-xs"
-                  >
-                    <MessageCircle className="w-4 h-4" />
-                    <span>WhatsApp Direto</span>
-                  </a>
+                  <div className="flex flex-wrap gap-3">
+                    <a href={merchantHash(place)} className="botao botao--mar botao--menor">
+                      Ver perfil
+                    </a>
+                    <a
+                      href={`https://wa.me/${place.whatsAppNumber}?text=${encodeURIComponent(
+                        `Olá! Vi o ${place.name} no app SAQUA ON e queria informações sobre vagas e cardápio de hoje!`
+                      )}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="botao botao--linha botao--menor"
+                    >
+                      <MessageCircle className="h-5 w-5" /> WhatsApp
+                    </a>
+                  </div>
                 </div>
               </div>
-              )}
+            ) : (
+              <p className="mt-7 text-lg">
+                {wanted.length > 0 && places.length > 0
+                  ? 'Nenhum lugar cadastrado nesta praia avisou que tem isso.'
+                  : 'Ainda não há lugares cadastrados nesta praia.'}
+              </p>
+            )}
 
-              {/* Action Button */}
-              <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
-                <a
-                  href="#marketplace"
-                  onClick={() => onGoToMarketplace()}
-                  className="w-full sm:w-auto bg-[#004F8A] hover:bg-[#003866] text-white font-bold text-sm px-6 py-3 rounded-xl flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer"
-                >
-                  <span>Explorar Todos os Quiosques em {matchedBeach.name}</span>
-                  <ArrowRight className="w-4 h-4" />
-                </a>
-              </div>
-            </div>
+            <button
+              type="button"
+              onClick={() => (places.length > 0 ? onSeeBeachPlaces(beach.name) : onSeeBeachPlaces(''))}
+              className="elo mt-5 cursor-pointer text-elo"
+            >
+              {places.length > 0 ? 'Ver todos os lugares desta praia' : 'Ver todos os lugares de Saquarema'}
+            </button>
           </div>
-        </div>
+        ) : (
+          <p className="text-lg">{loading ? 'Carregando sugestões...' : 'Sugestões indisponíveis no momento.'}</p>
+        )}
       </div>
     </section>
   );

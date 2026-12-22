@@ -1,5 +1,3 @@
-export type SafetyFlag = 'verde' | 'amarela' | 'vermelha';
-
 export type PlanCode = 'gratuito' | 'pago' | 'premium';
 export type UserType = 'turista' | 'morador' | 'comerciante' | 'administrador';
 export type SignupType = 'turista' | 'morador' | 'comerciante';
@@ -19,19 +17,24 @@ export interface BeachCondition {
   subtitle: string;
   tagline: string;
   image: string;
-  swellHeight: string;
-  swellPeriod: string;
-  swellDirection: string;
-  windSpeed: string;
-  windDirection: string;
-  waterTemp: string;
-  tide: 'Baixa' | 'Enchendo' | 'Alta' | 'Vazando' | 'Estável';
-  tideLevel: string;
-  crowdLevel: 'Tranquilo' | 'Moderado' | 'Movimentado' | 'Lotado';
-  safetyFlag: SafetyFlag;
-  safetyMessage: string;
   idealFor: string[];
   features: string[];
+}
+
+export interface SeaConditions {
+  lagoon: boolean;
+  waveHeight: number | null;
+  wavePeriod: number | null;
+  waterTemp: number | null;
+  airTemp: number | null;
+  windSpeed: number | null;
+  windFrom: number | null;
+  tide: { rising: boolean; until: string | null; level: number } | null;
+}
+
+export interface SeaReport {
+  time: string;
+  beaches: Partial<Record<string, SeaConditions>>;
 }
 
 export interface KioskMerchant {
@@ -43,7 +46,10 @@ export interface KioskMerchant {
   rating: number;
   reviewCount: number;
   verified: boolean;
+  plan: PlanCode;
   image: string;
+  photos: string[];
+  hours?: string;
   specialty: string;
   priceRange?: '$' | '$$' | '$$$';
   amenities: string[];
@@ -61,7 +67,8 @@ export interface KioskMerchant {
 export interface LocalEvent {
   id: string;
   title: string;
-  date: string;
+  startDate: string;
+  endDate: string;
   time: string;
   location: string;
   category: 'Surf & Esporte' | 'Música & Cultura' | 'Gastronomia' | 'Sustentabilidade';
@@ -69,6 +76,22 @@ export interface LocalEvent {
   description: string;
   badge: string;
   link?: string;
+}
+
+export interface EventNews {
+  title: string;
+  link: string;
+  source: string;
+  publishedAt: string;
+  startDate: string | null;
+  endDate: string | null;
+  dateText: string | null;
+}
+
+export interface EventNewsReport {
+  items: EventNews[];
+  fetchedAt: string;
+  failed: string[];
 }
 
 export interface Testimonial {

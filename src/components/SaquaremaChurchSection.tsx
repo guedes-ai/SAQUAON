@@ -1,196 +1,128 @@
 import React from 'react';
-import {
-  Compass,
-  Waves,
-  Sun,
-  Wind,
-  Anchor,
-  LifeBuoy,
-  MapPin,
-  Landmark,
-  ArrowRight,
-  ShieldCheck,
-} from 'lucide-react';
+import { useData } from '../context/DataContext';
+import { formatWind, windSide } from '../lib/mar';
+import type { PhotoId } from '../lib/fotos';
+import { Photo } from './Photo';
+import { SeaCredit } from './SeaCredit';
 
 interface SaquaremaChurchSectionProps {
   onSelectBeach: (beachId: string) => void;
 }
 
+const VIEWS: { beachId: string; photo: PhotoId; side: string; name: string; action: string }[] = [
+  { beachId: 'itauna', photo: 'itauna', side: 'A leste', name: 'Itaúna', action: 'Ver as ondas de Itaúna' },
+  { beachId: 'vila', photo: 'vistaVila', side: 'A oeste', name: 'Praia da Vila', action: 'Ver a Praia da Vila' },
+];
+
 export const SaquaremaChurchSection: React.FC<SaquaremaChurchSectionProps> = ({ onSelectBeach }) => {
+  const { sea } = useData();
+  const now = sea?.beaches.itauna;
+
   return (
-    <section id="igreja" className="relative py-14 lg:py-20 bg-white border-b border-slate-200/80 overflow-hidden scroll-mt-24">
-      {/* Decorative subtle maritime background accents */}
-      <div className="absolute top-0 right-0 w-96 h-96 bg-[#4FA8D8]/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-0 left-0 w-80 h-80 bg-[#004F8A]/5 rounded-full blur-3xl pointer-events-none" />
+    <div id="igreja">
+      <section className="sob-topo sobre-mar relative isolate overflow-hidden bg-[#273E81] text-white">
+        <Photo
+          id="igreja"
+          sizes="(max-width: 1023px) 130vw, 100vw"
+          eager
+          className="absolute inset-x-0 bottom-0 -z-10 h-[62%] w-full object-cover object-[46%_100%] max-lg:[mask-image:linear-gradient(transparent,#000_110px)] lg:h-full lg:object-[30%_12%]"
+        />
+        <div className="lado flex min-h-[max(660px,min(100dvh,1000px))] flex-col items-start pt-8 pb-16 lg:pt-[9vh] lg:pl-[59%]">
+          <h1 className="text-[clamp(2.75rem,5.2vw,5.75rem)]">Igreja de Nossa Senhora de Nazareth</h1>
+          <p className="mt-5 text-xl leading-snug">Cartão-postal oficial e patrimônio histórico</p>
+          <p className="mt-1">Coordenadas: 22°56&apos;13&quot;S 42°29&apos;33&quot;W</p>
+        </div>
+      </section>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        {/* Section Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+      <section className="secao lado grid items-center gap-x-14 gap-y-14 md:grid-cols-[1.1fr_1fr] lg:grid-cols-[1.4fr_1fr] lg:gap-x-20">
+        <dl className="grid gap-12">
           <div>
-            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#004F8A] bg-[#004F8A]/10 px-3.5 py-1 rounded-full mb-3 border border-[#004F8A]/15">
-              <Landmark className="w-3.5 h-3.5 text-[#004F8A]" />
-              <span>Cartão-Postal Oficial & Patrimônio Histórico</span>
-            </div>
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black font-display text-[#0A1E2F] tracking-tight">
-              Igreja de Nossa Senhora de Nazareth
-            </h2>
-            <p className="text-slate-600 text-sm sm:text-base mt-2 max-w-2xl leading-relaxed">
-              Erguida em 1630 sobre o promontório rochoso que divide a orla histórica da Praia da Vila e as
-              lendárias ondas de Itaúna, a igreja é o mirante natural e o símbolo eterno de Saquarema.
-            </p>
+            <dt className="data-grande text-tinta!">1630</dt>
+            <dd className="mt-5 max-w-[30em] text-xl leading-normal">
+              Conta a tradição que pescadores acharam uma imagem da santa no alto deste morro, entre a Praia da Vila e
+              Itaúna. Ali nasceu uma capela.
+            </dd>
           </div>
-
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 bg-slate-50 px-3.5 py-2 rounded-xl border border-slate-200 shrink-0">
-            <Compass className="w-4 h-4 text-[#004F8A]" />
-            <span>Coordenadas: 22°55&apos;42&quot;S 42°30&apos;38&quot;W</span>
+          <div>
+            <dt className="data-grande text-tinta!">1837</dt>
+            <dd className="mt-5 max-w-[30em] text-xl leading-normal">A igreja atual foi inaugurada.</dd>
           </div>
+        </dl>
+        <div className="na-areia max-w-[520px] rotate-1 bg-white p-2 sm:p-3">
+          <Photo id="igrejaDentro" sizes="(max-width: 767px) 92vw, 42vw" className="aspect-4/5 w-full object-cover" />
         </div>
+      </section>
 
-        {/* Main Split Grid: Big Photo + Interactive Coastal Guide */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-          {/* Left / Main Column: Church Image Card */}
-          <div className="lg:col-span-7 relative group rounded-3xl overflow-hidden shadow-xl border border-slate-200/90 bg-slate-100 flex flex-col justify-end min-h-[380px] sm:min-h-[460px]">
-            <img
-              src="/igreja_saquarema.jpg"
-              alt="Igreja de Nossa Senhora de Nazareth em Saquarema"
-              className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
-              loading="eager"
-              referrerPolicy="no-referrer"
-            />
-            {/* Gradient Overlays for readability and contrast */}
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0A1E2F] via-[#0A1E2F]/40 to-transparent" />
-
-            {/* Top Badges */}
-            <div className="absolute top-4 left-4 right-4 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 bg-white/95 backdrop-blur-md px-3 py-1.5 rounded-full text-xs font-extrabold text-[#004F8A] shadow-md border border-white/20">
-                <Landmark className="w-3.5 h-3.5 text-[#004F8A]" />
-                <span>Mirante 35m sobre o Mar</span>
+      <section>
+        <div className="lado grid items-end gap-x-16 gap-y-5 pb-10 lg:grid-cols-[auto_minmax(0,1fr)]">
+          <p className="data-grande text-tinta!">35 metros</p>
+          <p className="max-w-[36em] text-xl leading-normal lg:pb-1">
+            É a altura do morro. Dali dá para ver ao mesmo tempo a formação das ondas nos dois lados: Itaúna e a Barrinha a
+            leste, e a Praia da Vila a oeste.
+          </p>
+        </div>
+        <ul className="grid gap-1 md:grid-cols-2">
+          {VIEWS.map((v) => (
+            <li key={v.beachId} className="group/vista sobre-mar relative isolate overflow-hidden bg-mar text-white">
+              <Photo id={v.photo} sizes="(max-width: 767px) 100vw, 50vw" className="absolute inset-0 -z-20 h-full w-full object-cover" />
+              <div className="absolute inset-0 -z-10 bg-linear-to-t from-[#06283d]/90 via-[#06283d]/30 to-transparent" />
+              <div className="flex min-h-[440px] flex-col items-start justify-end pt-24 pr-6 pb-10 pl-(--lado) md:min-h-[600px] md:group-last/vista:pl-(--margem)">
+                <p className="text-lg">{v.side}</p>
+                <h2 className="titulo">{v.name}</h2>
+                <button type="button" onClick={() => onSelectBeach(v.beachId)} className="botao mt-6">
+                  {v.action}
+                </button>
               </div>
+            </li>
+          ))}
+        </ul>
+      </section>
 
-              <div className="flex items-center gap-1.5 bg-[#004F8A]/90 backdrop-blur-md px-3 py-1.5 rounded-full text-xs font-bold text-white shadow-md border border-white/10">
-                <Anchor className="w-3.5 h-3.5 text-[#4FA8D8]" />
-                <span>Fundada em 1630</span>
-              </div>
-            </div>
-
-            {/* Bottom Content overlay */}
-            <div className="relative p-6 sm:p-8 text-white z-10">
-              <div className="flex items-center gap-2 text-xs font-bold text-[#4FA8D8] uppercase tracking-wider mb-2">
-                <MapPin className="w-4 h-4" />
-                <span>Colina dos Pescadores • Entre a Vila e Itaúna</span>
-              </div>
-
-              <h3 className="text-2xl sm:text-3xl font-black font-display text-white mb-3 leading-snug">
-                Onde a Fé, a Tradição Pesqueira e as Ondas Perfeitas se Encontram
-              </h3>
-
-              <p className="text-xs sm:text-sm text-white/90 leading-relaxed max-w-xl mb-4 font-normal">
-                É do pátio gramado da igreja que surfistas profissionais e fotógrafos do mundo todo acompanham o
-                desenhar das séries em Itaúna e o espetáculo do pôr do sol nas águas calmas da Praia da Vila.
+      <section className="secao lado grid gap-x-16 gap-y-12 lg:grid-cols-2">
+        <div>
+          <h2 className="titulo-menor">Rosa dos ventos e vento terral</h2>
+          <p className="mt-4 max-w-[36em] text-lg">
+            Ponto de referência centenário para os marinheiros e surfistas medirem a entrada do vento terral
+            (norte/nordeste), que alisa as faces das ondas no Maracanã do Surf.
+          </p>
+          {now?.windSpeed != null && (
+            <>
+              <p className="mt-4 text-lg font-bold">
+                Agora: {formatWind(now)}, {windSide(now).toLowerCase()}.
               </p>
+              <SeaCredit className="text-xs text-suave" />
+            </>
+          )}
+        </div>
+        <div>
+          <h2 className="titulo-menor">Pôr do sol e pescadores</h2>
+          <p className="mt-4 max-w-[36em] text-lg">
+            Aos pés da colina fica o tradicional ponto de lançamento dos barcos de pesca artesanal de Saquarema e os
+            quiosques de frutos do mar frescos da Praia da Vila.
+          </p>
+        </div>
+      </section>
 
-              {/* Quick links to beaches visible from the church */}
-              <div className="flex flex-wrap gap-2 pt-2 border-t border-white/20">
-                <button
-                  type="button"
-                  onClick={() => onSelectBeach('vila')}
-                  className="bg-white/20 hover:bg-white/30 text-white text-xs font-bold px-3.5 py-2 rounded-xl backdrop-blur-md transition-colors flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Sun className="w-3.5 h-3.5 text-amber-300" />
-                  <span>Ver Praia da Vila (Ao Sul)</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => onSelectBeach('itauna')}
-                  className="bg-[#4FA8D8] hover:bg-[#3A96C9] text-[#0A1E2F] text-xs font-black px-3.5 py-2 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer shadow-md"
-                >
-                  <Waves className="w-3.5 h-3.5 text-[#004F8A]" />
-                  <span>Ver Ondas de Itaúna (Ao Norte)</span>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Right Column: Coastal & Beach Elements Feature Cards */}
-          <div className="lg:col-span-5 flex flex-col justify-between gap-4">
-            {/* Card 1: Observatório do Swell */}
-            <div className="bg-[#FAF5EE] p-5 rounded-2xl border border-[#004F8A]/10 shadow-xs hover:border-[#4FA8D8]/50 transition-all">
-              <div className="flex items-start gap-3.5">
-                <div className="w-10 h-10 rounded-xl bg-[#004F8A]/10 text-[#004F8A] flex items-center justify-center shrink-0">
-                  <Waves className="w-5 h-5 text-[#004F8A]" />
-                </div>
-                <div>
-                  <h4 className="text-base font-bold text-[#0A1E2F] mb-1">
-                    Observatório Estratégico do Swell
-                  </h4>
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    A elevação natural de 35 metros permite checar simultaneamente a formação das ondas nos dois
-                    lados do promontório: os tubos pesados ao norte e as marolas suaves ao sul.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Card 2: Leitura dos Ventos e Marés */}
-            <div className="bg-[#FAF5EE] p-5 rounded-2xl border border-[#004F8A]/10 shadow-xs hover:border-[#4FA8D8]/50 transition-all">
-              <div className="flex items-start gap-3.5">
-                <div className="w-10 h-10 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
-                  <Wind className="w-5 h-5 text-sky-600" />
-                </div>
-                <div>
-                  <h4 className="text-base font-bold text-[#0A1E2F] mb-1">
-                    Rosa dos Ventos & Vento Terral
-                  </h4>
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    Ponto de referência centenário para os marinheiros e surfistas medirem a entrada do vento terral
-                    (Norte/Nordeste), que alisa as faces das ondas no Maracanã do Surf.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Card 3: Pôr do Sol & Tradição Pescadora */}
-            <div className="bg-[#FAF5EE] p-5 rounded-2xl border border-[#004F8A]/10 shadow-xs hover:border-[#4FA8D8]/50 transition-all">
-              <div className="flex items-start gap-3.5">
-                <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
-                  <Sun className="w-5 h-5 text-amber-600" />
-                </div>
-                <div>
-                  <h4 className="text-base font-bold text-[#0A1E2F] mb-1">
-                    Pôr do Sol Beira-Mar & Pescadores
-                  </h4>
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    Aos pés da colina fica o tradicional ponto de lançamento dos barcos de pesca artesanal de
-                    Saquarema e os quiosques de frutos do mar frescos da Praia da Vila.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Card 4: Alertas em Tempo Real no SAQUA ON */}
-            <div className="bg-[#004F8A] text-white p-5 rounded-2xl shadow-md flex items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-white/10 text-emerald-400 flex items-center justify-center shrink-0 border border-white/15">
-                  <LifeBuoy className="w-5 h-5" />
-                </div>
-                <div>
-                  <h4 className="text-sm font-bold text-white">Monitore as Praias ao Vivo</h4>
-                  <p className="text-xs text-white/80">Boletins atualizados a cada 15 minutos</p>
-                </div>
-              </div>
-
-              <a
-                href="#radar"
-                className="bg-[#4FA8D8] hover:bg-[#3A96C9] text-[#0A1E2F] text-xs font-extrabold px-3.5 py-2 rounded-xl transition-all flex items-center gap-1.5 shrink-0 cursor-pointer"
-              >
-                <span>Acessar Radar</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </a>
-            </div>
+      <section className="relative isolate -mb-px overflow-hidden bg-[#D79A4E] text-noite">
+        <Photo
+          id="igrejaTarde"
+          sizes="(max-width: 1023px) 150vw, 100vw"
+          decorative
+          className="absolute bottom-[-10vw] left-1/2 -z-10 aspect-4/3 w-[150vw] max-w-none -translate-x-1/2 object-cover max-lg:[mask-image:linear-gradient(transparent,#000_30%)] lg:bottom-[-12vw] lg:min-h-[calc(100%+12vw)] lg:w-full"
+        />
+        <div className="lado grid gap-x-16 gap-y-5 pt-[clamp(40px,5vw,76px)] pb-[calc(57.5vw+36px)] lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:pb-[calc(33vw+56px)]">
+          <h2 className="titulo">Onde a fé, a tradição pesqueira e as ondas perfeitas se encontram</h2>
+          <div>
+            <p className="max-w-[36em] text-lg font-semibold">
+              É do pátio gramado da igreja que surfistas profissionais e fotógrafos do mundo todo acompanham o desenhar das
+              séries em Itaúna e o espetáculo do pôr do sol na Praia da Vila.
+            </p>
+            <a href="#radar" className="botao mt-6">
+              Ver o mar agora
+            </a>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </div>
   );
 };

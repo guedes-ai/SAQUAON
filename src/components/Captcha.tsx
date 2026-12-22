@@ -2,7 +2,6 @@ import React, { useEffect, useRef } from 'react';
 
 const SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY;
 
-/** O CAPTCHA só aparece (e passa a ser exigido) quando a chave do Turnstile está no .env. */
 export const CAPTCHA_ENABLED = Boolean(SITE_KEY);
 
 interface TurnstileApi {
@@ -37,7 +36,6 @@ function loadTurnstile(): Promise<void> {
 
 interface CaptchaProps {
   onToken: (token: string | null) => void;
-  /** mude este valor para pedir uma nova verificação (o token vale uma vez só) */
   resetKey?: number;
 }
 

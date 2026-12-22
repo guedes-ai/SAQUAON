@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from './supabase';
-import { formatDateRange, formatPlanPrice, formatPrice } from './format';
+import { formatPlanPrice, formatPrice } from './format';
+import { fixCategory, fixPin } from './pins';
 import type {
   BeachCondition,
   KioskMerchant,
@@ -9,7 +10,6 @@ import type {
   MerchantTier,
   PlanCode,
   Profile,
-  SafetyFlag,
   Testimonial,
 } from '../types';
 
@@ -20,17 +20,6 @@ interface PraiaRow {
   subtitulo: string | null;
   slogan: string | null;
   imagem_url: string | null;
-  altura_ondas: string | null;
-  periodo_ondas: string | null;
-  direcao_ondas: string | null;
-  vento_velocidade: string | null;
-  vento_direcao: string | null;
-  temperatura_agua: string | null;
-  mare: BeachCondition['tide'] | null;
-  nivel_mare: string | null;
-  lotacao: BeachCondition['crowdLevel'] | null;
-  bandeira: SafetyFlag;
-  mensagem_seguranca: string | null;
   ideal_para: string[] | null;
   recursos: string[] | null;
 }
@@ -47,7 +36,6 @@ interface PlanoRow {
   texto_botao: string | null;
 }
 
-/** Linha da view vw_comerciantes */
 interface ComercianteRow {
   id: string;
   slug: string | null;
@@ -61,9 +49,11 @@ interface ComercianteRow {
   whatsapp: string;
   instagram: string | null;
   fotos: string[] | null;
+  horario_funcionamento?: string | null;
   comodidades: string[] | null;
   faixa_preco: '$' | '$$' | '$$$' | null;
   verificado: boolean;
+  plano_codigo: PlanCode | null;
   nota_media: number | string | null;
   total_avaliacoes: number | null;
   produto_destaque: string | null;
@@ -105,17 +95,6 @@ const mapPraia = (r: PraiaRow): BeachCondition => ({
   subtitle: r.subtitulo ?? '',
   tagline: r.slogan ?? '',
   image: r.imagem_url ?? '',
-  swellHeight: r.altura_ondas ?? '-',
-  swellPeriod: r.periodo_ondas ?? '-',
-  swellDirection: r.direcao_ondas ?? '-',
-  windSpeed: r.vento_velocidade ?? '-',
-  windDirection: r.vento_direcao ?? '-',
-  waterTemp: r.temperatura_agua ?? '-',
-  tide: r.mare ?? 'Estável',
-  tideLevel: r.nivel_mare ?? '-',
-  crowdLevel: r.lotacao ?? 'Moderado',
-  safetyFlag: r.bandeira,
-  safetyMessage: r.mensagem_seguranca ?? '',
   idealFor: r.ideal_para ?? [],
   features: r.recursos ?? [],
 });
@@ -132,37 +111,44 @@ const mapPlano = (r: PlanoRow): MerchantTier => ({
   ctaText: r.texto_botao ?? 'Cadastrar',
 });
 
-const mapComerciante = (r: ComercianteRow): KioskMerchant => ({
-  id: r.id,
-  slug: r.slug ?? undefined,
-  name: r.nome_negocio,
-  category: r.categoria,
-  beach: r.praia_nome ?? 'Outra região de Saquarema',
-  rating: Number(r.nota_media) || 0,
-  reviewCount: r.total_avaliacoes ?? 0,
-  verified: r.verificado,
-  image: r.fotos?.[0] ?? '',
-  specialty: r.descricao ?? '',
-  priceRange: r.faixa_preco ?? undefined,
-  amenities: r.comodidades ?? [],
-  whatsAppNumber: r.whatsapp,
-  instagram: r.instagram ?? undefined,
-  featuredDish: r.produto_destaque ?? undefined,
-  featuredPrice:
-    r.produto_destaque_preco != null
-      ? formatPrice(Number(r.produto_destaque_preco), r.produto_destaque_a_partir_de ?? false)
-      : undefined,
-  featuredNote: r.produto_destaque_descricao ?? undefined,
-  distanceOrAddress: r.endereco ?? r.praia_nome ?? 'Saquarema, RJ',
-  promo: r.promocao ?? undefined,
-  lat: r.latitude != null ? Number(r.latitude) : undefined,
-  lng: r.longitude != null ? Number(r.longitude) : undefined,
-});
+const mapComerciante = (r: ComercianteRow): KioskMerchant => {
+  const pin = r.latitude != null && r.longitude != null ? fixPin(r.slug, Number(r.latitude), Number(r.longitude)) : undefined;
+  return {
+    id: r.id,
+    slug: r.slug ?? undefined,
+    name: r.nome_negocio,
+    category: fixCategory(r.slug, r.categoria),
+    beach: r.praia_nome ?? 'Outra região de Saquarema',
+    rating: Number(r.nota_media) || 0,
+    reviewCount: r.total_avaliacoes ?? 0,
+    verified: r.verificado,
+    plan: r.plano_codigo ?? 'gratuito',
+    image: r.fotos?.[0] ?? '',
+    photos: r.fotos ?? [],
+    hours: r.horario_funcionamento ?? undefined,
+    specialty: r.descricao ?? '',
+    priceRange: r.faixa_preco ?? undefined,
+    amenities: r.comodidades ?? [],
+    whatsAppNumber: r.whatsapp,
+    instagram: r.instagram ?? undefined,
+    featuredDish: r.produto_destaque ?? undefined,
+    featuredPrice:
+      r.produto_destaque_preco != null
+        ? formatPrice(Number(r.produto_destaque_preco), r.produto_destaque_a_partir_de ?? false)
+        : undefined,
+    featuredNote: r.produto_destaque_descricao ?? undefined,
+    distanceOrAddress: r.endereco ?? r.praia_nome ?? 'Saquarema, RJ',
+    promo: r.promocao ?? undefined,
+    lat: pin?.[0],
+    lng: pin?.[1],
+  };
+};
 
 const mapEvento = (r: EventoRow): LocalEvent => ({
   id: r.slug ?? r.id,
   title: r.titulo,
-  date: formatDateRange(r.data_inicio, r.data_fim),
+  startDate: r.data_inicio,
+  endDate: r.data_fim ?? r.data_inicio,
   time: r.horario ?? '',
   location: r.local ?? '',
   category: r.categoria ?? 'Surf & Esporte',
@@ -221,7 +207,6 @@ export interface SaveReviewInput {
   comentario: string | null;
 }
 
-// ---------------------------------------------------------------- gestão do estabelecimento
 export interface BusinessDetails {
   id: string;
   nome: string;
@@ -261,6 +246,7 @@ export interface ProductInput {
 }
 
 export type EventCategory = 'Surf & Esporte' | 'Música & Cultura' | 'Gastronomia' | 'Sustentabilidade';
+export const EVENT_CATEGORIES: EventCategory[] = ['Surf & Esporte', 'Música & Cultura', 'Gastronomia', 'Sustentabilidade'];
 
 export interface BusinessEvent {
   id: string;
@@ -287,7 +273,21 @@ export interface BusinessEventInput {
   linkUrl: string | null;
 }
 
-// ---------------------------------------------------------------- comunidade
+export interface CityEvent {
+  id: string;
+  titulo: string;
+  categoria: EventCategory;
+  dataInicio: string;
+  dataFim: string;
+  horario: string;
+  local: string;
+  descricao: string;
+  linkUrl: string;
+  imagemUrl: string;
+}
+
+export type CityEventInput = Omit<CityEvent, 'id'> & { id?: string };
+
 export interface Post {
   id: string;
   autor: string;
@@ -297,7 +297,6 @@ export interface Post {
   praia: string | null;
   status: 'publicada' | 'oculta';
   criadoEm: string;
-  /** só vem preenchido para quem está logado */
   usuarioId: string | null;
 }
 
@@ -311,6 +310,13 @@ export interface PostComment {
   usuarioId: string | null;
 }
 
+export type ReactionType = 'curtir' | 'amei' | 'util';
+
+export interface ReactionSummary {
+  counts: Record<ReactionType, number>;
+  mine: ReactionType | null;
+}
+
 export type ReportTarget = 'publicacao' | 'comentario' | 'estabelecimento';
 export type ReportReason = 'spam' | 'ofensivo' | 'falso' | 'outro';
 
@@ -322,7 +328,6 @@ export interface ReportInput {
   detalhe: string | null;
 }
 
-// ---------------------------------------------------------------- administrador
 export interface AdminBusiness {
   id: string;
   nome: string;
@@ -367,15 +372,10 @@ export interface AdminReport {
 }
 
 export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
-/** Tamanho máximo da foto escolhida; ela é reduzida antes de ir para o Storage. */
 export const MAX_INPUT_BYTES = 20 * 1024 * 1024;
 const MAX_PHOTO_SIDE = 1600;
 const PHOTO_TYPES: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 
-/**
- * Reduz a foto no navegador (lado maior até 1600 px, WebP ou JPEG qualidade ~82%)
- * para gastar pouco espaço no Storage. Se algo falhar, devolve o arquivo original.
- */
 export async function comprimirImagem(file: File): Promise<File> {
   try {
     const bmp = await createImageBitmap(file);
@@ -393,7 +393,6 @@ export async function comprimirImagem(file: File): Promise<File> {
     let blob = await toBlob('image/webp');
     if (!blob || blob.type !== 'image/webp') blob = await toBlob('image/jpeg');
     if (!blob || !PHOTO_TYPES[blob.type]) return file;
-    // só troca se realmente ficou menor (ou se a foto foi redimensionada)
     if (blob.size >= file.size && escala === 1) return file;
     const base = file.name.replace(/\.[^.]+$/, '') || 'foto';
     return new File([blob], `${base}.${PHOTO_TYPES[blob.type]}`, { type: blob.type });
@@ -415,7 +414,6 @@ export function createApi(client: SupabaseClient) {
     return ((data ?? []) as PlanoRow[]).map(mapPlano);
   }
 
-  /** Estabelecimentos ativos, com os planos pagos primeiro (posicionamento prioritário). */
   async function fetchComerciantes(): Promise<KioskMerchant[]> {
     const { data, error } = await client
       .from('vw_comerciantes')
@@ -432,7 +430,7 @@ export function createApi(client: SupabaseClient) {
       .from('eventos')
       .select('*')
       .eq('tipo', 'evento')
-      .order('data_inicio', { ascending: false });
+      .order('data_inicio');
     if (error) throw error;
     return ((data ?? []) as EventoRow[]).map(mapEvento);
   }
@@ -460,7 +458,6 @@ export function createApi(client: SupabaseClient) {
       .eq('usuario_id', userId)
       .order('criado_em', { ascending: false });
     if (error) throw error;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return ((data ?? []) as any[]).map((r) => ({
       id: r.id,
       nome: r.nome_negocio,
@@ -502,7 +499,6 @@ export function createApi(client: SupabaseClient) {
       .order('atualizado_em', { ascending: false })
       .limit(limit);
     if (error) throw error;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return ((data ?? []) as any[]).map((r) => ({
       id: r.id,
       nota: r.nota,
@@ -546,8 +542,6 @@ export function createApi(client: SupabaseClient) {
     if (error) throw error;
   }
 
-  // ------------------------------------------------------------ fotos (Storage)
-  /** Envia uma imagem para o bucket "fotos" e devolve a URL pública. */
   async function uploadFoto(original: File, userId: string, pasta: string): Promise<string> {
     if (!PHOTO_TYPES[original.type]) throw { code: 'P0001', message: 'Use uma imagem JPG, PNG ou WebP.' };
     if (original.size > MAX_INPUT_BYTES) throw { code: 'P0001', message: 'A foto pode ter no máximo 20 MB.' };
@@ -556,7 +550,6 @@ export function createApi(client: SupabaseClient) {
     const ext = PHOTO_TYPES[file.type];
     const nome = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
     const path = `${userId}/${pasta}/${nome}`;
-    // cacheControl de 1 ano: o navegador guarda a imagem e o Storage gasta menos banda
     const { error } = await client.storage
       .from('fotos')
       .upload(path, file, { contentType: file.type, upsert: false, cacheControl: '31536000' });
@@ -569,7 +562,6 @@ export function createApi(client: SupabaseClient) {
     return client.storage.from('fotos').getPublicUrl(path).data.publicUrl;
   }
 
-  /** Apaga do Storage uma foto enviada pelo site (URLs externas são ignoradas). */
   async function removerFoto(url: string): Promise<void> {
     const marker = '/storage/v1/object/public/fotos/';
     const i = url.indexOf(marker);
@@ -578,7 +570,6 @@ export function createApi(client: SupabaseClient) {
     await client.storage.from('fotos').remove([path]);
   }
 
-  // ------------------------------------------------------------ gestão do estabelecimento (UC14–UC17)
   async function fetchComercianteDetalhe(id: string): Promise<BusinessDetails> {
     const { data, error } = await client
       .from('comerciantes')
@@ -586,7 +577,6 @@ export function createApi(client: SupabaseClient) {
       .eq('id', id)
       .single();
     if (error) throw error;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const r = data as any;
     return {
       id: r.id,
@@ -631,7 +621,6 @@ export function createApi(client: SupabaseClient) {
       .order('destaque', { ascending: false })
       .order('criado_em');
     if (error) throw error;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return ((data ?? []) as any[]).map((r) => ({
       id: r.id,
       nome: r.nome,
@@ -664,7 +653,6 @@ export function createApi(client: SupabaseClient) {
     if (error) throw error;
   }
 
-  /** O banco só aceita 1 destaque por estabelecimento: tira dos outros e marca este. */
   async function definirProdutoDestaque(comercianteId: string, produtoId: string | null): Promise<void> {
     const { error: e1 } = await client
       .from('produtos_servicos')
@@ -684,7 +672,6 @@ export function createApi(client: SupabaseClient) {
       .eq('comerciante_id', comercianteId)
       .order('data_inicio', { ascending: false });
     if (error) throw error;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return ((data ?? []) as any[]).map((r) => ({
       id: r.id,
       tipo: r.tipo,
@@ -720,15 +707,20 @@ export function createApi(client: SupabaseClient) {
     if (error) throw error;
   }
 
-  // ------------------------------------------------------------ comunidade (UC06–UC08, UC12)
+  async function estaLogado(): Promise<boolean> {
+    const { data } = await client.auth.getSession();
+    return data.session !== null;
+  }
+
   async function fetchPublicacoes(limit = 20): Promise<Post[]> {
+    const publicas = 'id, praia_id, conteudo, foto_url, autor_nome, status, criado_em, praias(nome)';
+    const colunas = (await estaLogado()) ? `usuario_id, ${publicas}` : publicas;
     const { data, error } = await client
       .from('publicacoes')
-      .select('*, praias(nome)')
+      .select(colunas)
       .order('criado_em', { ascending: false })
       .limit(limit);
     if (error) throw error;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return ((data ?? []) as any[]).map((r) => ({
       id: r.id,
       autor: r.autor_nome,
@@ -764,13 +756,14 @@ export function createApi(client: SupabaseClient) {
   }
 
   async function fetchComentarios(publicacaoId: string): Promise<PostComment[]> {
+    const publicas = 'id, publicacao_id, conteudo, autor_nome, status, criado_em';
+    const colunas = (await estaLogado()) ? `usuario_id, ${publicas}` : publicas;
     const { data, error } = await client
       .from('comentarios')
-      .select('*')
+      .select(colunas)
       .eq('publicacao_id', publicacaoId)
       .order('criado_em');
     if (error) throw error;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return ((data ?? []) as any[]).map((r) => ({
       id: r.id,
       publicacaoId: r.publicacao_id,
@@ -791,6 +784,41 @@ export function createApi(client: SupabaseClient) {
     if (error) throw error;
   }
 
+  async function fetchReacoes(postIds: string[], userId?: string | null): Promise<Record<string, ReactionSummary>> {
+    const out: Record<string, ReactionSummary> = {};
+    if (postIds.length === 0) return out;
+    const { data, error } = await client
+      .from('reacoes')
+      .select(userId ? 'publicacao_id, usuario_id, tipo' : 'publicacao_id, tipo')
+      .in('publicacao_id', postIds);
+    if (error) throw error;
+    for (const r of (data ?? []) as any[]) {
+      const item = (out[r.publicacao_id] ??= { counts: { curtir: 0, amei: 0, util: 0 }, mine: null });
+      item.counts[r.tipo as ReactionType] += 1;
+      if (userId && r.usuario_id === userId) item.mine = r.tipo;
+    }
+    return out;
+  }
+
+  async function alternarReacao(input: {
+    usuarioId: string;
+    publicacaoId: string;
+    tipo: ReactionType;
+    atual: ReactionType | null;
+  }): Promise<void> {
+    const { usuarioId, publicacaoId, tipo, atual } = input;
+    if (atual === tipo) {
+      const { error } = await client.from('reacoes').delete().eq('publicacao_id', publicacaoId).eq('usuario_id', usuarioId);
+      if (error) throw error;
+    } else if (atual) {
+      const { error } = await client.from('reacoes').update({ tipo }).eq('publicacao_id', publicacaoId).eq('usuario_id', usuarioId);
+      if (error) throw error;
+    } else {
+      const { error } = await client.from('reacoes').insert({ publicacao_id: publicacaoId, usuario_id: usuarioId, tipo });
+      if (error) throw error;
+    }
+  }
+
   async function removerComentario(id: string): Promise<void> {
     const { error } = await client.from('comentarios').delete().eq('id', id);
     if (error) throw error;
@@ -807,14 +835,12 @@ export function createApi(client: SupabaseClient) {
     if (error) throw error;
   }
 
-  // ------------------------------------------------------------ painel do administrador (UC18–UC20)
   async function adminFetchComerciantes(): Promise<AdminBusiness[]> {
     const { data, error } = await client
       .from('comerciantes')
       .select('id, nome_negocio, categoria, plano_codigo, plano_solicitado, status, verificado, criado_em, usuarios(nome, email)')
       .order('criado_em', { ascending: false });
     if (error) throw error;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return ((data ?? []) as any[]).map((r) => ({
       id: r.id,
       nome: r.nome_negocio,
@@ -840,6 +866,56 @@ export function createApi(client: SupabaseClient) {
     if (!data || data.length === 0) throw { code: '42501', message: 'sem permissão' };
   }
 
+  async function removerComerciante(id: string): Promise<void> {
+    const { data: antes } = await client.from('comerciantes').select('fotos').eq('id', id).maybeSingle();
+    const { data, error } = await client.from('comerciantes').delete().eq('id', id).select('id');
+    if (error) throw error;
+    if (!data || data.length === 0) throw { code: '42501', message: 'sem permissão' };
+    const fotos = (antes?.fotos as string[] | null) ?? [];
+    await Promise.all(fotos.map((u) => removerFoto(u).catch(() => undefined)));
+  }
+
+  async function adminFetchEventos(): Promise<CityEvent[]> {
+    const { data, error } = await client
+      .from('eventos')
+      .select('id, titulo, categoria, data_inicio, data_fim, horario, local, descricao, link_url, imagem_url')
+      .is('comerciante_id', null)
+      .eq('tipo', 'evento')
+      .order('data_inicio');
+    if (error) throw error;
+    return ((data ?? []) as Omit<EventoRow, 'slug' | 'selo'>[]).map((r) => ({
+      id: r.id,
+      titulo: r.titulo,
+      categoria: r.categoria ?? 'Música & Cultura',
+      dataInicio: r.data_inicio,
+      dataFim: r.data_fim ?? '',
+      horario: r.horario ?? '',
+      local: r.local ?? '',
+      descricao: r.descricao ?? '',
+      linkUrl: r.link_url ?? '',
+      imagemUrl: r.imagem_url ?? '',
+    }));
+  }
+
+  async function adminSalvarEvento(input: CityEventInput): Promise<void> {
+    const row = {
+      tipo: 'evento',
+      titulo: input.titulo,
+      categoria: input.categoria,
+      data_inicio: input.dataInicio,
+      data_fim: input.dataFim || null,
+      horario: input.horario || null,
+      local: input.local || null,
+      descricao: input.descricao || null,
+      link_url: input.linkUrl || null,
+      imagem_url: input.imagemUrl || null,
+    };
+    const q = input.id ? client.from('eventos').update(row).eq('id', input.id) : client.from('eventos').insert(row);
+    const { data, error } = await q.select('id');
+    if (error) throw error;
+    if (!data || data.length === 0) throw { code: '42501', message: 'sem permissão' };
+  }
+
   async function adminFetchUsuarios(): Promise<AdminUser[]> {
     const { data, error } = await client
       .from('usuarios')
@@ -847,7 +923,6 @@ export function createApi(client: SupabaseClient) {
       .order('criado_em', { ascending: false })
       .limit(300);
     if (error) throw error;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return ((data ?? []) as any[]).map((r) => ({
       id: r.id,
       nome: r.nome,
@@ -865,7 +940,6 @@ export function createApi(client: SupabaseClient) {
   async function adminFetchDenuncias(status: ReportStatus | 'todas' = 'aberta'): Promise<AdminReport[]> {
     const { data, error } = await client.rpc('admin_denuncias', { p_status: status });
     if (error) throw error;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return ((data ?? []) as any[]).map((r) => ({
       id: r.id,
       alvoTipo: r.alvo_tipo,
@@ -890,7 +964,33 @@ export function createApi(client: SupabaseClient) {
     if (error) throw error;
   }
 
+  async function registrarEvento(comercianteId: string, tipo: StatEventType): Promise<void> {
+    try {
+      await client.rpc('registrar_evento', { p_comerciante: comercianteId, p_tipo: tipo });
+    } catch {}
+  }
+
+  async function fetchEstatisticas(comercianteId: string, dias = 30): Promise<DailyStat[]> {
+    const desde = new Date();
+    desde.setDate(desde.getDate() - (dias - 1));
+    const { data, error } = await client
+      .from('estatisticas_diarias')
+      .select('dia, visitas, cliques_whatsapp, cliques_rota')
+      .eq('comerciante_id', comercianteId)
+      .gte('dia', desde.toLocaleDateString('en-CA'))
+      .order('dia');
+    if (error) throw error;
+    return (data ?? []).map((r) => ({
+      dia: r.dia as string,
+      visitas: r.visitas as number,
+      whatsapp: r.cliques_whatsapp as number,
+      rota: r.cliques_rota as number,
+    }));
+  }
+
   return {
+    registrarEvento,
+    fetchEstatisticas,
     fetchPraias,
     fetchPlanos,
     fetchComerciantes,
@@ -919,9 +1019,14 @@ export function createApi(client: SupabaseClient) {
     fetchComentarios,
     criarComentario,
     removerComentario,
+    fetchReacoes,
+    alternarReacao,
     denunciar,
     adminFetchComerciantes,
     adminAtualizarComerciante,
+    removerComerciante,
+    adminFetchEventos,
+    adminSalvarEvento,
     adminFetchUsuarios,
     adminDefinirTipo,
     adminFetchDenuncias,
@@ -930,5 +1035,13 @@ export function createApi(client: SupabaseClient) {
   };
 }
 
+export type StatEventType = 'visita' | 'whatsapp' | 'rota';
+
+export interface DailyStat {
+  dia: string;
+  visitas: number;
+  whatsapp: number;
+  rota: number;
+}
+
 export const api = createApi(supabase);
-export type Api = ReturnType<typeof createApi>;

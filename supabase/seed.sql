@@ -45,7 +45,6 @@ values
  array['Zero Ondas', 'Aluguel de SUP', 'Árvores com Sombra', 'Água Morna'], 5)
 on conflict (slug) do nothing;
 
--- COMERCIANTES (sem dono vinculado: usuario_id nulo) --------------------
 insert into public.comerciantes
   (slug, nome_negocio, categoria, descricao, endereco, praia_id, latitude, longitude, whatsapp, instagram,
    fotos, comodidades, faixa_preco, plano_codigo, verificado, nota_base, avaliacoes_base)

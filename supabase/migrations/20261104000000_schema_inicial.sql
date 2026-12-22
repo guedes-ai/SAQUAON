@@ -136,7 +136,7 @@ create table public.avaliacoes (
   praia_id       uuid references public.praias (id) on delete cascade,
   nota           smallint not null check (nota between 1 and 5),
   comentario     text check (comentario is null or char_length(comentario) <= 1000),
-  autor_nome     text not null default '',            -- preenchido por trigger (ex.: "Maria S.")
+  autor_nome     text not null default '',
   data           date not null default current_date,
   atualizado_em  timestamptz not null default now(),
   constraint avaliacoes_um_alvo check ((comerciante_id is not null)::int + (praia_id is not null)::int = 1),
@@ -370,12 +370,10 @@ begin
 end;
 $$;
 
--- Funções de trigger não precisam (nem devem) ser chamáveis por ninguém
 revoke execute on all functions in schema private from public;
 grant execute on function private.is_admin() to anon, authenticated;
 grant execute on function private.gerencia_comerciante(uuid) to anon, authenticated;
 
--- Triggers
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function private.handle_new_user();
@@ -408,10 +406,6 @@ create trigger produtos_updated_at        before update on public.produtos_servi
 create trigger eventos_updated_at         before update on public.eventos         for each row execute function private.set_updated_at();
 create trigger avaliacoes_updated_at      before update on public.avaliacoes      for each row execute function private.set_updated_at();
 
--- ---------------------------------------------------------------------
--- 3) VIEW usada pelo marketplace (nota média, produto em destaque, promoção)
---    security_invoker = as policies (RLS) das tabelas valem para quem consulta
--- ---------------------------------------------------------------------
 create or replace view public.vw_comerciantes
 with (security_invoker = true) as
 select
@@ -472,9 +466,6 @@ left join lateral (
 ) pr on true
 where c.status = 'ativo';
 
--- ---------------------------------------------------------------------
--- 4) RLS — quem pode ler/escrever o quê
--- ---------------------------------------------------------------------
 alter table public.usuarios          enable row level security;
 alter table public.praias            enable row level security;
 alter table public.planos            enable row level security;
@@ -484,15 +475,12 @@ alter table public.eventos           enable row level security;
 alter table public.avaliacoes        enable row level security;
 alter table public.depoimentos       enable row level security;
 
--- usuarios: cada um vê e edita só o próprio perfil (admin vê todos).
--- Não há policy de INSERT/DELETE: o perfil nasce pelo trigger e some junto com o Auth.
 create policy usuarios_select on public.usuarios for select to authenticated
   using (id = (select auth.uid()) or (select private.is_admin()));
 create policy usuarios_update on public.usuarios for update to authenticated
   using (id = (select auth.uid()))
   with check (id = (select auth.uid()));
 
--- praias / planos / depoimentos: leitura pública; escrita só do administrador
 create policy praias_select on public.praias for select to anon, authenticated using (true);
 create policy praias_insert on public.praias for insert to authenticated with check ((select private.is_admin()));
 create policy praias_update on public.praias for update to authenticated
@@ -508,7 +496,6 @@ create policy depoimentos_update on public.depoimentos for update to authenticat
   using ((select private.is_admin())) with check ((select private.is_admin()));
 create policy depoimentos_delete on public.depoimentos for delete to authenticated using ((select private.is_admin()));
 
--- comerciantes (UC13, UC14, UC20)
 create policy comerciantes_select on public.comerciantes for select to anon, authenticated
   using (status = 'ativo' or (select private.gerencia_comerciante(id)));
 create policy comerciantes_insert on public.comerciantes for insert to authenticated
@@ -530,7 +517,6 @@ create policy comerciantes_update on public.comerciantes for update to authentic
 create policy comerciantes_delete on public.comerciantes for delete to authenticated
   using ((select private.gerencia_comerciante(id)));
 
--- produtos_servicos (UC15, UC17)
 create policy produtos_select on public.produtos_servicos for select to anon, authenticated
   using (
     exists (select 1 from public.comerciantes c where c.id = produtos_servicos.comerciante_id)
@@ -544,7 +530,6 @@ create policy produtos_update on public.produtos_servicos for update to authenti
 create policy produtos_delete on public.produtos_servicos for delete to authenticated
   using ((select private.gerencia_comerciante(comerciante_id)));
 
--- eventos (UC16): eventos da cidade (sem comerciante) só o administrador mexe
 create policy eventos_select on public.eventos for select to anon, authenticated
   using (
     comerciante_id is null
@@ -570,7 +555,6 @@ create policy eventos_delete on public.eventos for delete to authenticated
     or (comerciante_id is not null and (select private.gerencia_comerciante(comerciante_id)))
   );
 
--- avaliacoes (UC05): qualquer um lê; só quem está logado avalia, e só edita a própria
 create policy avaliacoes_select on public.avaliacoes for select to anon, authenticated
   using (
     comerciante_id is null
@@ -584,9 +568,6 @@ create policy avaliacoes_update on public.avaliacoes for update to authenticated
 create policy avaliacoes_delete on public.avaliacoes for delete to authenticated
   using (usuario_id = (select auth.uid()) or (select private.is_admin()));
 
--- ---------------------------------------------------------------------
--- 5) PERMISSÕES (GRANT) — segunda camada, além do RLS
--- ---------------------------------------------------------------------
 revoke all on public.usuarios, public.praias, public.planos, public.depoimentos,
               public.comerciantes, public.produtos_servicos, public.eventos,
               public.avaliacoes, public.vw_comerciantes
@@ -596,19 +577,16 @@ grant select on public.praias, public.planos, public.depoimentos,
                 public.produtos_servicos, public.eventos, public.vw_comerciantes
   to anon, authenticated;
 
--- visitantes não enxergam quem é o dono nem o plano solicitado
 grant select (id, slug, nome_negocio, categoria, descricao, endereco, praia_id, latitude, longitude,
               horario_funcionamento, whatsapp, instagram, fotos, comodidades, faixa_preco,
               plano_codigo, status, verificado, nota_base, avaliacoes_base, criado_em, atualizado_em)
   on public.comerciantes to anon;
 grant select on public.comerciantes to authenticated;
 
--- avaliações: visitantes não veem o usuario_id de quem avaliou
 grant select (id, comerciante_id, praia_id, nota, comentario, autor_nome, data, atualizado_em)
   on public.avaliacoes to anon;
 grant select on public.avaliacoes to authenticated;
 
--- usuarios: o usuário só pode alterar o próprio NOME (tipo/e-mail ficam travados)
 grant select on public.usuarios to authenticated;
 grant update (nome) on public.usuarios to authenticated;
 
@@ -618,9 +596,6 @@ grant insert (usuario_id, comerciante_id, praia_id, nota, comentario) on public.
 grant update (nota, comentario) on public.avaliacoes to authenticated;
 grant delete on public.avaliacoes to authenticated;
 
--- ---------------------------------------------------------------------
--- 6) DADOS DE REFERÊNCIA — os 3 planos (o seed.sql traz o resto do conteúdo)
--- ---------------------------------------------------------------------
 insert into public.planos (codigo, nome, selo, preco_mensal, periodo, descricao, recursos, destaque, texto_botao, ordem) values
 ('gratuito', 'Onda Livre', 'Comece Grátis', 0, 'para sempre',
  'Ideal para novos ambulantes e comércios locais começarem a ser encontrados.',

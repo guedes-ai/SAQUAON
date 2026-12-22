@@ -42,7 +42,6 @@ interface AuthContextValue {
   openAuthModal: (options?: OpenAuthOptions) => void;
   closeAuthModal: () => void;
   setAuthView: (view: AuthView) => void;
-  /** Roda a ação se a pessoa estiver logada; senão abre o login e roda a ação depois do acesso. */
   requireAuth: (action: () => void, options?: OpenAuthOptions) => void;
   signUp: (input: SignUpInput) => Promise<Result & { needsConfirmation?: boolean }>;
   signIn: (email: string, password: string, captchaToken?: string) => Promise<Result>;
@@ -67,7 +66,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   });
   const pendingAction = useRef<(() => void) | null>(null);
 
-  // Link de e-mail com erro: limpa a URL para o aviso não reaparecer ao recarregar a página
   useEffect(() => {
     if (authRedirect.error) {
       window.history.replaceState(null, '', window.location.pathname);
@@ -85,7 +83,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const { data } = supabase.auth.onAuthStateChange((event, newSession) => {
       setSession(newSession);
       if (event === 'PASSWORD_RECOVERY') {
-        // a pessoa clicou no link do e-mail: pede a nova senha
         setModal((m) => ({ ...m, open: true, view: 'recuperar' }));
       }
     });
@@ -109,7 +106,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     void loadProfile();
   }, [loadProfile]);
 
-  // ---------------------------------------------------------- modal
   const openAuthModal = useCallback((options?: OpenAuthOptions) => {
     setModal({ open: true, view: options?.view ?? 'login', tipo: options?.tipo ?? 'turista', notice: undefined });
   }, []);
@@ -140,7 +136,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     [session, openAuthModal]
   );
 
-  // ----------------------------------------------------- ações de conta
   const signUp = useCallback<AuthContextValue['signUp']>(
     async ({ nome, email, senha, tipo, captchaToken }) => {
       if (!isSupabaseConfigured) return { error: NOT_CONFIGURED };

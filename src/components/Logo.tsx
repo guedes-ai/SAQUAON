@@ -29,8 +29,7 @@ export const SaquaOnLogo: React.FC<LogoProps> = ({
 
   const currentScale = scaleMap[size];
 
-  // If inverted is true, render the high-contrast inverted SVG vector
-  if (inverted) {
+  if (variant !== 'symbol') {
     return (
       <div className={`inline-flex flex-col items-start ${className}`} id="brand-logo-inverted">
         <div className="flex items-center tracking-tight font-black leading-none" style={{ color: textColor }}>
@@ -52,12 +51,10 @@ export const SaquaOnLogo: React.FC<LogoProps> = ({
                   margin: '0 0.04em',
                 }}
               >
-                {/* Upper Sky Blue Barrel Wave */}
                 <path
                   d="M 0 46 C 18 48, 32 34, 46 22 C 55 14, 66 15, 73 24 C 77 30, 75 40, 66 45 C 55 50, 39 46, 22 48 C 11 49, 4 48, 0 46 Z"
                   fill={waveTopColor}
                 />
-                {/* Lower swell bowl */}
                 <path
                   d="M 1 55 C 16 63, 32 59, 50 54 C 65 50, 75 54, 78 53 C 75 76, 59 87, 39 87 C 18 87, 5 74, 1 55 Z"
                   fill={waveBottomColor}
@@ -80,7 +77,6 @@ export const SaquaOnLogo: React.FC<LogoProps> = ({
     );
   }
 
-  // Symbol variant (Wave O mark alone)
   if (variant === 'symbol') {
     return (
       <div className={`inline-flex items-center gap-1 ${className}`} id="brand-symbol">
@@ -103,7 +99,6 @@ export const SaquaOnLogo: React.FC<LogoProps> = ({
     );
   }
 
-  // Primary variant using the exact official logo
   return (
     <div className={`inline-flex items-center select-none ${className}`} id="brand-logo">
       <img

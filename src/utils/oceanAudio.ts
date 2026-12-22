@@ -52,7 +52,7 @@ class OceanAudioSynthesizer {
       this.lfoGain.connect(this.filterNode.frequency);
       this.masterGain = this.audioCtx.createGain();
       this.masterGain.gain.setValueAtTime(0.001, this.audioCtx.currentTime);
-      this.masterGain.gain.exponentialRampToValueAtTime(this.volume, this.audioCtx.currentTime + 1.2);
+      this.masterGain.gain.exponentialRampToValueAtTime(Math.max(this.volume, 0.001), this.audioCtx.currentTime + 1.2);
       this.noiseNode.connect(this.filterNode);
       this.filterNode.connect(this.masterGain);
       this.masterGain.connect(this.audioCtx.destination);

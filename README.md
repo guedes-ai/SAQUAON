@@ -1,217 +1,274 @@
 # SAQUA ON
 
-Guia digital das praias de Saquarema (RJ). Mostra as condições do mar, reúne quiosques e comerciantes locais, divulga eventos e tem uma comunidade onde moradores e turistas compartilham dicas e fotos.
+Guia digital das praias de Saquarema (RJ). Mostra como está o mar agora, reúne quiosques e comerciantes, divulga eventos e tem uma comunidade onde moradores e turistas trocam dicas e fotos.
+
+**Site no ar:** https://saquaon-two.vercel.app
+
+Projeto acadêmico da Universidade de Vassouras, na disciplina Práticas Extensionistas Integradoras III.
 
 ## O que o site tem
 
+O visual é a praia de Saquarema vista de cima: mar em movimento, areia e guarda-sóis. O tema escuro é a mesma praia à noite.
+
 **Para quem visita**
-- Radar das praias: ondas, vento, maré, bandeira de segurança e lotação.
-- Marketplace de quiosques, restaurantes, escolas de surf, pousadas e ambulantes, com filtros, mapa e avaliações.
-- Eventos e agenda da capital do surf (WSL).
-- Comunidade: publicações com foto, comentários e denúncias.
-- Cadastro e login (turista, morador ou comerciante) com recuperação de senha.
+
+- **Início:** altura das ondas de agora em Itaúna, mapa da orla, quiosques em alta e próximas datas da agenda.
+- **Mar:** ondas, vento, maré e temperatura de cada praia, com previsão que se atualiza sozinha, e uma busca de praia pelo que a pessoa quer fazer.
+- **Quiosques:** quiosques, restaurantes, escolas de surf, pousadas e ambulantes, em lista e no mapa, com filtros, favoritos e avaliações. Cada tipo de lugar é um guarda-sol de uma cor, igual na lista e no mapa.
+- **Eventos:** agenda da cidade e contagem regressiva para a etapa da WSL.
+- **Comunidade:** publicações com foto, reações, comentários e denúncias.
+- **História:** a Igreja de Nossa Senhora de Nazareth.
+- Cadastro e login (turista, morador ou comerciante), com recuperação de senha.
 
 **Para comerciantes**
-- Cadastro do estabelecimento com plano Gratuito, Pro ou Master.
-- Edição pelo próprio site: dados, horário, comodidades, fotos, cardápio/serviços (com item em destaque), promoções e eventos.
+
+- Cadastro do estabelecimento no plano Gratuito, Pro ou Master.
+- Edição pelo próprio site: dados, fotos, cardápio ou serviços, promoções e eventos.
+- Estatísticas de visitas e cliques nos planos Pro e Master.
 
 **Para administradores**
-- Painel com moderação de denúncias, gestão de estabelecimentos (plano, status e selo de verificado) e gestão de usuários.
+
+- Painel no menu da conta, com resumo, eventos, denúncias, estabelecimentos e usuários.
+- O site procura eventos nas notícias e sugere. Só entra na agenda o que o administrador aprovar.
 
 ## Tecnologias
 
-- React 19, TypeScript, Vite e Tailwind CSS 4
-- Supabase: PostgreSQL com RLS, autenticação e Storage de fotos
-- Cloudflare Turnstile (CAPTCHA, opcional)
+| Parte | O que usa |
+|---|---|
+| Site | React 19, TypeScript, Vite 6 e Tailwind CSS 4 |
+| Banco, login e fotos | Supabase (PostgreSQL com regras de segurança por linha) |
+| Mapa | Leaflet com OpenStreetMap, sem chave |
+| Previsão do mar e do tempo | Open-Meteo, sem chave (gratuito só para uso não comercial) |
+| Mar animado | WebGL, desenhado pelo próprio site |
+| Hospedagem e busca de notícias | Vercel |
+| CAPTCHA (opcional) | Cloudflare Turnstile |
 
-## Como rodar
+## Como rodar no computador
 
-Requisitos: Node.js 18+ e acesso a um projeto no Supabase.
+Você precisa do Node.js 22.12 ou mais novo e do acesso a um projeto no Supabase.
 
-```bash
-git clone https://github.com/SEU-USUARIO/SAQUAON.git
-cd SAQUAON
-npm install
-```
+1. Baixe o projeto no GitHub (botão **Code → Download ZIP**), extraia e abra o terminal na pasta que tem o arquivo `package.json`.
+2. Instale as bibliotecas:
 
-Crie o arquivo `.env` na raiz do projeto (ao lado do `package.json`):
+   ```
+   npm install
+   ```
 
-```bash
-cp .env.example .env        # Git Bash / Mac / Linux
-copy .env.example .env      # PowerShell
-```
+3. O arquivo `.env` não vem no `.zip`. Crie o seu a partir do exemplo e preencha as duas primeiras linhas (veja a próxima seção):
 
-Preencha as duas variáveis obrigatórias (veja a seção abaixo) e rode:
+   ```
+   copy .env.example .env
+   ```
 
-```bash
-npm run dev
-```
+4. Ligue o site e abra http://localhost:3000:
 
-Abra http://localhost:3000. Ao mudar o `.env`, pare o servidor com Ctrl+C e rode `npm run dev` de novo.
+   ```
+   npm run dev
+   ```
 
-Não abra o `index.html` com duplo clique: o site precisa do servidor do Vite.
+Sempre que mudar o `.env`, pare o servidor com Ctrl+C e rode `npm run dev` de novo. Não abra o `index.html` com duplo clique: o site precisa do servidor.
 
-Outros comandos úteis:
-
-```bash
-npm run build          # gera a versão de produção na pasta dist/
-npx tsc --noEmit       # confere os erros de TypeScript
-```
+| Comando | O que faz |
+|---|---|
+| `npm run dev` | liga o site no seu computador |
+| `npm run build` | monta a versão final na pasta `dist/` |
+| `npm run preview` | mostra a versão montada (sem a busca de notícias) |
+| `npm run lint` | procura erros de TypeScript |
 
 ## Variáveis de ambiente
 
 | Variável | Obrigatória | Para que serve |
 |---|---|---|
-| `VITE_SUPABASE_URL` | Sim | Project URL, no formato `https://xxxx.supabase.co` |
-| `VITE_SUPABASE_ANON_KEY` | Sim | Chave pública do projeto (a `anon` ou a `publishable`, que começa com `sb_publishable_`) |
-| `VITE_GOOGLE_MAPS_API_KEY` | Não | Chave do Google Maps |
-| `VITE_TURNSTILE_SITE_KEY` | Não | Liga o CAPTCHA (Cloudflare Turnstile) |
+| `VITE_SUPABASE_URL` | Sim | endereço do projeto, no formato `https://xxxx.supabase.co` |
+| `VITE_SUPABASE_ANON_KEY` | Sim | chave pública do projeto (a `anon` ou a que começa com `sb_publishable_`) |
+| `VITE_TURNSTILE_SITE_KEY` | Não | liga o CAPTCHA |
 
-Exemplo de `.env`:
+- Escreva sem aspas e sem espaço em volta do `=`.
+- Use só a chave pública. **Nunca coloque a `service_role` nem a `secret`.**
+- O `.env` não vai para o GitHub, porque está no `.gitignore`.
 
-```
-VITE_SUPABASE_URL=https://seu-projeto.supabase.co
-VITE_SUPABASE_ANON_KEY=sb_publishable_xxxxxxxx
-```
+## Banco de dados (Supabase)
 
-Atenção:
-- O nome precisa começar com `VITE_`. Variáveis `NEXT_PUBLIC_...` (de projetos Next.js) são ignoradas pelo Vite.
-- Sem aspas e sem espaço em volta do `=`.
-- O `.env` não vai para o GitHub (está no `.gitignore`). Use só a chave pública, **nunca a `service_role` nem a `secret`**.
+Em um projeto novo, abra o **SQL Editor** e rode os arquivos da pasta `supabase/` uma única vez, nesta ordem:
 
-## Configurando o Supabase
+| Ordem | Arquivo | O que faz | Como saber se já rodou |
+|---|---|---|---|
+| 1 | `migrations/20261104000000_schema_inicial.sql` | tabelas, segurança e planos | existe a tabela `comerciantes` |
+| 2 | `migrations/20261112000000_comunidade_e_fotos.sql` | publicações, comentários, denúncias, funções do administrador e pasta de fotos | existe a tabela `publicacoes` |
+| 3 | `migrations/20261120000000_estatisticas.sql` | visitas e cliques de cada comerciante | existe a tabela `estatisticas_diarias` |
+| 4 | `migrations/20261204000000_reacoes.sql` | reações nas publicações | existe a tabela `reacoes` |
+| 5 | `seed.sql` | dados de exemplo | aparecem as 5 praias no site |
+| 6 | `corrigir-mapa.sql` | ponto certo dos comércios de exemplo no mapa | `quiosque-do-russo` tem latitude -22.9357 |
 
-1. Crie um projeto (ou peça acesso ao projeto da equipe) e copie a URL e a chave pública para o `.env`.
-2. No **SQL Editor**, rode **uma única vez, nesta ordem**:
-   1. `supabase/migrations/20261104000000_schema_inicial.sql` (tabelas, segurança e planos)
-   2. `supabase/migrations/20261112000000_comunidade_e_fotos.sql` (publicações, comentários, denúncias, funções do administrador e bucket de fotos)
-   3. `supabase/seed.sql` (dados de exemplo)
-3. Em **Authentication → URL Configuration**, coloque o endereço do site em Site URL e Redirect URLs (`http://localhost:3000` para testes).
-4. Para testar sem e-mail de confirmação, desligue **Confirm email** em Authentication → Providers → Email. Em produção, deixe ligado.
+Em um banco que já existe, rode só os que faltam. Rodar o primeiro de novo dá erro de tabela já existente. O aviso de "operações destrutivas" do Supabase é automático: esses arquivos não apagam os dados do site.
 
-Observações:
-- Em um banco que já tem o schema inicial, rode **apenas** a segunda migration. Rodar o schema inicial de novo dá erro de tabela já existente.
-- O Supabase mostra um aviso de "operações destrutivas" ao rodar as migrations. É automático (por causa de palavras como `delete` e `update`); as migrations só criam coisas novas e não apagam dados.
-- Se o projeto for compartilhado, tudo o que for criado em testes (contas, publicações, estabelecimentos) aparece para todos. Apague os testes depois.
+Depois, em **Authentication → URL Configuration**, coloque o endereço do site em Site URL e em Redirect URLs. Para testes, use `http://localhost:3000`.
+
+### O que falta no banco da equipe
+
+Conferido em 22/12/2026:
+
+- **Arquivo 3 (estatísticas).** Sem ele, a aba Estatísticas do comerciante mostra erro e os cliques não são contados.
+- **Arquivo 6 (mapa).** Enquanto ele não roda, o próprio site corrige os pontos com o `src/lib/pins.ts`. Depois de rodar, esse arquivo pode ser apagado, junto com `fixPin` e `fixCategory` em `src/lib/api.ts`.
 
 ### Primeiro administrador
 
-Ninguém se cadastra como administrador pelo site. Crie uma conta normalmente e, no SQL Editor (em uma consulta nova, clicando em **Run**), rode:
+Ninguém vira administrador pelo cadastro. Crie uma conta normal e rode no SQL Editor:
 
 ```sql
 update public.usuarios set tipo = 'administrador' where email = 'seu@email.com';
 ```
 
-Saia e entre de novo: o menu da conta passa a mostrar **Painel do administrador**. Depois, novos administradores podem ser definidos na aba **Usuários** do painel.
+Saia e entre de novo: o menu da conta passa a mostrar o painel. Os próximos administradores podem ser definidos na aba **Usuários**.
 
-### Voltando a ser comerciante ou turista
+O painel não deixa o administrador tirar o próprio acesso. Para voltar a ser comerciante, turista ou morador, use o mesmo comando trocando o tipo.
 
-O painel não permite que o administrador remova o próprio acesso (para ninguém se trancar para fora). Para isso, use o SQL:
-
-```sql
-update public.usuarios set tipo = 'comerciante' where email = 'seu@email.com';
-```
-
-Os tipos válidos são `turista`, `morador`, `comerciante` e `administrador`. Os estabelecimentos continuam sendo da conta, mas o bloco "Meus estabelecimentos" do menu só aparece para o tipo `comerciante`.
-
-## CAPTCHA (recomendado em produção)
-
-Sem a chave configurada, o site funciona normalmente e o CAPTCHA fica desligado.
-
-1. No painel da Cloudflare (Turnstile), crie um widget para o seu domínio (adicione `localhost` para testes).
-2. Coloque a **Site Key** em `VITE_TURNSTILE_SITE_KEY` (no `.env` e na Vercel).
-3. No Supabase, em **Authentication → Attack Protection**, ative **CAPTCHA protection**, escolha **Cloudflare Turnstile** e cole a **Secret Key**.
-
-Ative os dois lados juntos: CAPTCHA ligado no Supabase sem a Site Key no site faz cadastro e login falharem.
-
-## Fotos
-
-As fotos ficam no bucket `fotos` do Supabase Storage (criado pela segunda migration). O banco de dados guarda só o endereço da imagem, e não o arquivo.
-
-- Formatos: JPG, PNG e WebP, até 20 MB por arquivo escolhido.
-- O navegador reduz a foto antes de enviar (lado maior de 1600 px, formato WebP, qualidade ~82%). Cada imagem costuma ficar com poucas centenas de KB.
-- O bucket recusa arquivos acima de 5 MB depois da redução, e a imagem fica em cache no navegador por 1 ano.
-- Cada pessoa só envia e apaga arquivos na própria pasta.
-- Estabelecimentos aceitam até 10 fotos (a primeira é a capa); publicações, 1 foto.
-- Ao remover uma foto pelo site, o arquivo também é apagado do Storage.
-
-## Perfis e permissões
+## Perfis e planos
 
 | Perfil | O que pode fazer |
 |---|---|
-| Visitante | Ver praias, quiosques, eventos, publicações e comentários |
-| Turista / Morador | Avaliar locais, publicar, comentar, denunciar e apagar o que é seu |
-| Comerciante | Tudo acima, mais cadastrar até 5 estabelecimentos e editar os seus |
-| Administrador | Tudo acima, mais moderar denúncias, alterar plano/status/selo e definir o tipo dos usuários |
+| Visitante | ver praias, lugares, eventos, publicações e comentários |
+| Turista ou morador | avaliar lugares, publicar, reagir, comentar, denunciar e apagar o que é seu |
+| Comerciante | tudo isso, mais cadastrar até 5 estabelecimentos e editar os seus |
+| Administrador | tudo isso, mais cuidar dos eventos, das denúncias, dos planos e dos usuários |
 
-Planos: **Gratuito** (sem promoções), **Pro** (até 3 promoções ativas) e **Master** (ilimitado). O comerciante só **pede** o plano; o administrador ativa na aba Estabelecimentos do painel. As regras ficam no banco (RLS e triggers) e valem mesmo que alguém tente burlar a tela.
+| Plano | Promoções ativas | Destaque e estatísticas |
+|---|---|---|
+| Gratuito | nenhuma | não |
+| Pro | até 3 | sim |
+| Master | sem limite | sim, na frente do Pro |
+
+O comerciante só **pede** o plano: quem ativa é o administrador, na aba Estabelecimentos. As regras ficam no banco e valem mesmo que alguém tente burlar a tela.
 
 ## Moderação
 
-- Qualquer pessoa logada denuncia publicação, comentário ou estabelecimento (uma vez por item).
+- Quem está logado pode denunciar uma publicação, um comentário ou um estabelecimento, uma vez cada.
 - O administrador oculta o conteúdo, suspende o estabelecimento, descarta ou reabre a denúncia.
-- Conteúdo oculto some para o público; o autor e os administradores ainda o veem.
-- Limite contra spam: 10 publicações e 30 comentários por hora por pessoa.
+- O conteúdo oculto some para o público. O autor e os administradores continuam vendo.
+- Contra spam, cada pessoa pode fazer até 10 publicações e 30 comentários por hora.
 
-## Estrutura
+## Eventos achados nas notícias
+
+- O arquivo `api/noticias.ts` lê as notícias públicas da Prefeitura, do ErreJota Notícias e da Folha do Leste, separa as que parecem evento em Saquarema e procura a data no texto. Não usa chave e não grava nada.
+- A busca roda quando o administrador abre o painel. No site publicado, a resposta vale por 30 minutos.
+- **Confira antes de aprovar:** a data pode vir errada ou faltando.
+- As sugestões descartadas ficam guardadas só no navegador de quem descartou.
+- Use só o título e o link da notícia. O texto e as fotos são dos portais.
+
+## Fotos
+
+**Do site:** ficam em `public/fotos/`, em dois tamanhos cada uma. O autor, a licença e a descrição ficam em `src/lib/fotos.ts`, e o rodapé monta os créditos sozinho. Só use foto de licença livre ou com autorização de quem tirou.
+
+**De quem usa o site:** ficam na pasta `fotos` do Supabase Storage.
+
+- Aceita JPG, PNG e WebP de até 20 MB. O navegador reduz a foto antes de enviar (lado maior de 1600 px).
+- Cada estabelecimento tem até 10 fotos, e a primeira é a capa. Cada publicação tem 1 foto.
+- Cada pessoa só envia e apaga arquivos na própria pasta.
+
+## CAPTCHA (opcional)
+
+Sem a chave, o site funciona normalmente e o CAPTCHA fica desligado. Para ligar:
+
+1. Na Cloudflare, crie um widget do Turnstile para o endereço do site.
+2. Coloque a **Site Key** em `VITE_TURNSTILE_SITE_KEY`.
+3. No Supabase, em **Authentication → Attack Protection**, ligue o CAPTCHA, escolha Cloudflare Turnstile e cole a **Secret Key**.
+
+Ligue os dois lados juntos. Se só o Supabase estiver ligado, o cadastro e o login falham.
+
+## Onde mexer
+
+| Quero mudar | Onde fica |
+|---|---|
+| Cores, letras e botões | `src/index.css` |
+| Cores do mar animado | `src/lib/seaShader.ts` (a areia precisa ter a mesma cor nos dois arquivos) |
+| Fotos do site e créditos | `src/lib/fotos.ts` e `public/fotos/` |
+| Próxima etapa da WSL | `src/lib/wsl.ts` (sem data confirmada, use `dateConfirmed: false`) |
+| Tipos de lugar e cor do guarda-sol | `src/lib/categories.ts` |
+| Praia nova na previsão do mar | `SPOTS` e `SHORT_NAMES` em `src/lib/mar.ts` |
+| Itens do menu | `src/components/Navbar.tsx` |
+| Perguntas frequentes | `src/components/SocialProofAndFaq.tsx` |
+| Fontes e palavras da busca de eventos | `FONTES`, `PARECE_EVENTO` e `NAO_E_EVENTO` em `api/noticias.ts` |
+| Nome, preço e itens dos planos | tabela `planos` no Supabase |
+
+O link para o Open-Meteo, perto dos números do mar, é uma exigência da licença: não tire.
+
+## Estrutura de pastas
 
 ```
+api/             busca de eventos nas notícias (roda no servidor)
+public/          logos, letras e fotos
 src/
-  components/   telas e janelas (AdminPanel, Community, MyBusinessModal, AuthModal...)
-    ui/         Modal, campos e abas reutilizáveis
-  context/      AuthContext (sessão) e DataContext (dados do site)
-  lib/          api.ts (Supabase), supabase.ts, validation.ts
-supabase/
-  migrations/   esquema do banco, em ordem
-  seed.sql      dados de exemplo
+  App.tsx        páginas e janelas do site
+  index.css      cores, letras e estilos
+  components/    telas, janelas e peças da tela
+  context/       login e dados do site
+  lib/           banco, previsão do mar, mapa, fotos e regras
+  utils/         som das ondas
+supabase/        arquivos do banco de dados
 ```
 
-## Trabalhando com fork e Git
+## Publicar na Vercel
 
-Fluxo para guardar mudanças no seu fork:
+O site é publicado direto do computador, no projeto `saquaon` da Vercel. Na primeira vez, instale o programa da Vercel, entre na conta e ligue a pasta ao projeto:
 
-```bash
-git add arquivo1 arquivo2      # ou "git add ." se tiver certeza do que está na lista
-git status                     # confira: o .env NÃO pode aparecer
-git commit -m "descrição da mudança"
+```
+npm install -g vercel
+vercel login
+vercel link
+```
+
+Para publicar, troque os dois valores pelos do seu `.env`:
+
+```
+vercel deploy --prod --build-env VITE_SUPABASE_URL=https://xxxx.supabase.co --build-env VITE_SUPABASE_ANON_KEY=sua-chave-publica
+```
+
+- Os dois valores vão no comando porque não estão guardados na Vercel. Assim o site nunca sobe sem o banco.
+- `vercel ls` mostra as versões publicadas. Para voltar a uma anterior, use `vercel rollback` com o endereço dela.
+- Se o endereço do site mudar, atualize também o Supabase, em Authentication → URL Configuration.
+
+## Guardar as mudanças no GitHub
+
+Estes comandos só funcionam em uma pasta baixada com `git clone`. A pasta do `.zip` não tem ligação com o GitHub.
+
+```
+git add .
+git status
+git commit -m "o que mudou"
 git push
 ```
 
-- O `.env` nunca deve ir para o GitHub. Se ele aparecer no `git status`, pare e confira o `.gitignore`.
-- Avisos `LF will be replaced by CRLF` no Windows são só sobre quebra de linha e não são erros.
-- Se o `git push` for recusado (`rejected` / `fetch first`), o GitHub tem commits que o seu computador não tem. Rode `git pull --rebase` e depois `git push`.
-- Rode cada comando separadamente, apertando Enter depois de cada um.
-- Se o terminal disser `not a git repository`, ele está na pasta errada. Entre na pasta do clone (a que tem a pasta oculta `.git`).
+- O `.env` não pode aparecer no `git status`. Se aparecer, pare e confira o `.gitignore`.
+- Se o `git push` for recusado, rode `git pull --rebase` e tente de novo.
+- Os avisos `LF will be replaced by CRLF` não são erros.
 
-## Publicando (Vercel)
+## Para apresentar
 
-1. Importe o repositório (framework: Vite).
-2. Em **Settings → Environment Variables**, cadastre `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` (e `VITE_TURNSTILE_SITE_KEY`, se usar CAPTCHA).
-3. Cada `git push` na `main` publica uma nova versão. Depois de mudar variáveis, faça **Redeploy**.
-4. Coloque o endereço da Vercel em Authentication → URL Configuration no Supabase.
-
-O `.env` do seu computador não vai para a Vercel: as variáveis precisam ser cadastradas lá.
-
-## Apresentando o projeto
-
-- O login fica salvo no navegador onde a pessoa entrou. Em outro computador o site abre deslogado.
-- O `localhost:3000` só existe no seu computador. Para mostrar em outra máquina, publique o site na Vercel.
-- Antes de apresentar, saia da conta pessoal ou use uma janela anônima (Ctrl+Shift+N).
-- Crie contas de demonstração, uma de cada tipo (turista, comerciante com um estabelecimento e administrador), para mostrar cada fluxo sem usar a conta pessoal.
+- Use o site publicado: o `localhost:3000` só existe no seu computador.
+- O login fica salvo no navegador. Em outro computador, o site abre deslogado.
+- Crie contas de demonstração (turista, comerciante e administrador) em vez de usar a conta pessoal.
+- Os testes feitos no `localhost` gravam no mesmo banco do site publicado. Apague depois.
 
 ## Problemas comuns
 
-- **`npm error ENOENT ... package.json`:** o terminal está na pasta errada. Ao extrair um zip, o projeto costuma ficar numa subpasta (`SAQUAON-main\SAQUAON-main`). Entre na pasta que contém o `package.json`.
-- **Faixa amarela "Supabase não configurado":** `.env` ausente, na pasta errada, com nomes sem o prefixo `VITE_`, ou servidor não reiniciado depois de criá-lo.
-- **"Sem conexão com o servidor":** `.env` com valores de exemplo (`xxxxxxxx`), URL errada, ou projeto do Supabase pausado (clique em Restore project).
-- **Site abre mas sem praias e quiosques:** faltou rodar o schema e o `seed.sql`.
-- **Erro em comunidade, fotos ou painel:** faltou rodar a segunda migration. Confira se existe o bucket `fotos` em Storage e as tabelas `publicacoes`, `comentarios` e `denuncias` em Table Editor.
-- **A foto não sobe:** confira o bucket `fotos` e veja a mensagem em vermelho embaixo do botão de foto. Se não houver mensagem, abra o F12 → Network e veja o status da requisição para `/storage/v1/object/fotos/`.
-- **Sem "Painel do administrador":** o usuário ainda não é administrador (veja o SQL acima) ou precisa sair e entrar de novo.
-- **Sem o botão "Editar" no menu da conta:** a versão que está rodando é antiga (confira se `src/components/Community.tsx` existe) ou o usuário não é do tipo `comerciante`.
-- **Ctrl+C não para o servidor:** se houver texto selecionado no terminal, o Ctrl+C copia em vez de interromper. Clique numa área vazia e tente de novo, ou feche o terminal pela lixeira.
-- **Falha no cadastro com CAPTCHA:** falta a Site Key no site ou a Secret Key no Supabase.
+- **`ENOENT ... package.json`:** o terminal está na pasta errada. Entre na pasta que tem o `package.json`.
+- **Faixa amarela "Supabase não configurado":** falta o `.env`, ele está na pasta errada, ou o servidor não foi reiniciado depois de criá-lo.
+- **"Sem conexão com o servidor" ou site sem praias:** endereço ou chave errados no `.env`, ou projeto do Supabase pausado. O plano gratuito pausa depois de alguns dias sem uso; quem tem acesso ao projeto clica em Restore project.
+- **Erro na aba Estatísticas:** falta rodar o arquivo 3 do banco.
+- **A foto não sobe:** confira se existe a pasta `fotos` no Storage e leia a mensagem que aparece embaixo do botão.
+- **"A busca não respondeu agora" na aba Eventos:** os portais estão fora do ar. O cadastro na mão continua funcionando.
+- **Não aparece o painel do administrador:** a conta ainda não é de administrador, ou falta sair e entrar de novo.
+- **Cadastro falha com CAPTCHA:** falta a Site Key no site ou a Secret Key no Supabase.
+
+## Créditos
+
+- **Logo:** criada pela equipe do projeto.
+- **Fotos:** Wikimedia Commons e Unsplash. Os autores e as licenças estão no rodapé do site.
+- **Mapa:** colaboradores do OpenStreetMap.
+- **Previsão do mar e do tempo:** Open-Meteo.
+- **Letras:** Gabarito e Atkinson Hyperlegible Next. A Montserrat é só da logo.
+- **Ícones:** Lucide.
 
 ## Ideias para o futuro
 
-Notificações, estatísticas de cliques para comerciantes (prometidas nos planos Pro e Master), pagamento online dos planos e edição de publicações pela tela.
+Notificações, pagamento online dos planos e edição de publicações pela tela.

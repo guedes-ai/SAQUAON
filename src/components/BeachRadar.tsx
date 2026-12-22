@@ -1,175 +1,95 @@
 import React, { useEffect, useState } from 'react';
 import { useData } from '../context/DataContext';
-import {
-  Waves,
-  Wind,
-  Thermometer,
-  ShieldCheck,
-  AlertTriangle,
-  ArrowRight,
-  LifeBuoy
-} from 'lucide-react';
+import { listInWords } from '../lib/format';
+import { BIG_SEA_METERS, beachWhere, inCoastOrder, shortBeachName } from '../lib/mar';
+import { BeachImage } from './BeachImage';
+import { SeaNow } from './SeaNow';
+import { Flag } from './Umbrella';
 
 interface BeachRadarProps {
   selectedBeachId?: string;
   onFilterMarketplaceByBeach: (beachName: string) => void;
 }
 
-export const BeachRadar: React.FC<BeachRadarProps> = ({
-  selectedBeachId,
-  onFilterMarketplaceByBeach,
-}) => {
-  const { beaches, loading, error } = useData();
+const SAME_AREA = ['itauna', 'vila', 'barrinha'];
+
+export const BeachRadar: React.FC<BeachRadarProps> = ({ selectedBeachId, onFilterMarketplaceByBeach }) => {
+  const { beaches, loading, error, sea } = useData();
   const [activeId, setActiveId] = useState<string | undefined>(selectedBeachId);
 
-  // quando outra parte do site escolhe uma praia (Hero, Igreja), o radar acompanha
   useEffect(() => {
     if (selectedBeachId) setActiveId(selectedBeachId);
   }, [selectedBeachId]);
 
   const activeBeach = beaches.find((b) => b.id === activeId) ?? beaches[0];
-
-  if (!activeBeach) {
-    return (
-      <section id="radar" className="py-20 lg:py-32 bg-white scroll-mt-10 border-b border-[#EAE5D9]">
-        <div className="max-w-7xl mx-auto px-6 lg:px-8 text-center text-sm text-slate-500">
-          {loading ? 'Carregando condições do mar...' : error ?? 'Nenhuma praia cadastrada ainda.'}
-        </div>
-      </section>
-    );
-  }
+  const bigSea = ((activeBeach && sea?.beaches[activeBeach.id]?.waveHeight) ?? 0) >= BIG_SEA_METERS;
 
   return (
-    <section id="radar" className="py-20 lg:py-32 bg-white scroll-mt-10 border-b border-[#EAE5D9]">
-      <div className="max-w-7xl mx-auto px-6 lg:px-8">
-        
-        {/* Asymmetrical Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-start">
-          
-          {/* Left Column: Copy & Actions (5 cols) */}
-          <div className="lg:col-span-5 flex flex-col">
-            <h2 className="text-[2.75rem] lg:text-[3.5rem] font-display font-black text-[#0A0F16] leading-[1.05] tracking-tight mb-6">
-              Entenda o mar com precisão.
-            </h2>
-            <p className="text-lg text-[#4A5568] font-light leading-relaxed mb-8">
-              Junte-se aos surfistas e moradores que usam o SAQUA ON para saber o ritmo exato da maré. Seguro, rápido e atualizado.
-            </p>
-
-            <button
-              onClick={() => onFilterMarketplaceByBeach(activeBeach.name)}
-              className="bg-[#0A0F16] text-white font-bold text-sm px-6 py-4 rounded-sm hover:bg-[#1A202C] transition-colors w-max mb-12"
-            >
-              Explorar Quiosques Locais
-            </button>
-
-            {/* Quick Metrics */}
-            <div className="grid grid-cols-2 gap-8 mb-12">
-              <div>
-                <p className="text-4xl font-display font-black text-[#0A0F16]">{beaches.length}+</p>
-                <p className="text-xs text-[#4A5568] mt-1 font-medium">Praias Mapeadas</p>
-              </div>
-              <div>
-                <p className="text-4xl font-display font-black text-[#0A0F16]">24/7</p>
-                <p className="text-xs text-[#4A5568] mt-1 font-medium">Cobertura Local</p>
-              </div>
-            </div>
-
-            {/* Beach Selector (Minimalist Tabs) */}
-            <div className="mt-auto">
-              <p className="text-[10px] font-bold text-[#A0AEC0] uppercase tracking-widest mb-4">
-                Selecione o Pico
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {beaches.map((beach) => (
-                  <button
-                    key={beach.id}
-                    onClick={() => setActiveId(beach.id)}
-                    className={`text-xs font-bold px-4 py-2 rounded-sm transition-all border ${
-                      activeBeach.id === beach.id
-                        ? 'bg-[#004F8A] text-white border-[#004F8A]'
-                        : 'bg-transparent text-[#4A5568] border-[#EAE5D9] hover:border-[#CBD5E0]'
-                    }`}
-                  >
-                    {beach.name.replace('Praia de ', '').replace('Praia da ', '')}
-                  </button>
-                ))}
-              </div>
-            </div>
+    <>
+      <SeaNow
+        id="radar"
+        beachId={activeBeach?.id ?? 'itauna'}
+        where={activeBeach ? beachWhere(activeBeach) : 'em Saquarema'}
+        picker={
+          <div role="group" aria-label="Escolha a praia" className="mb-7 flex min-h-12 flex-wrap gap-2 sm:mb-9">
+            {inCoastOrder(beaches).map((beach) => (
+              <button
+                key={beach.id}
+                type="button"
+                aria-pressed={activeBeach?.id === beach.id}
+                onClick={() => setActiveId(beach.id)}
+                className={`min-h-12 cursor-pointer rounded-xl px-4 text-lg font-bold transition-colors sm:px-6 ${
+                  activeBeach?.id === beach.id ? 'bg-white text-noite' : 'bg-[#003b69]/60 hover:bg-[#003b69]'
+                }`}
+              >
+                {shortBeachName(beach)}
+              </button>
+            ))}
           </div>
-
-          {/* Right Column: Bento Grid (7 cols) */}
-          <div className="lg:col-span-7 grid grid-cols-1 md:grid-cols-2 gap-4 h-full">
-            
-            {/* Top Box: Security & Flags (Spans 2 cols) */}
-            <div className="md:col-span-2 bg-[#0A1E2F] rounded-2xl p-8 relative overflow-hidden flex flex-col justify-between min-h-[240px]">
-              {/* Background abstract ring purely for subtle elegance, not neon glow */}
-              <div className="absolute -top-24 -right-24 w-64 h-64 border-[1px] border-white/5 rounded-full" />
-              <div className="absolute -top-12 -right-12 w-48 h-48 border-[1px] border-white/10 rounded-full" />
-              
-              <div className="relative z-10">
-                <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-white/10 mb-6 backdrop-blur-md">
-                  {activeBeach.safetyFlag === 'verde' ? (
-                    <ShieldCheck className="w-5 h-5 text-emerald-400" />
-                  ) : activeBeach.safetyFlag === 'amarela' ? (
-                    <AlertTriangle className="w-5 h-5 text-amber-400" />
-                  ) : (
-                    <AlertTriangle className="w-5 h-5 text-rose-500" />
-                  )}
-                </div>
-                <p className="text-[#94A3B8] text-sm font-medium mb-2">Segurança Marítima</p>
-                <h3 className="text-2xl sm:text-3xl font-display font-bold text-white max-w-sm leading-tight">
-                  {activeBeach.safetyFlag === 'verde' 
-                    ? 'Mar calmo e seguro para a família.'
-                    : activeBeach.safetyFlag === 'amarela'
-                    ? 'Atenção redobrada nas valas e correntes.'
-                    : 'Mar perigoso. Restrito a surfistas.'}
-                </h3>
-              </div>
-            </div>
-
-            {/* Bottom Left Box: Swell & Wind */}
-            <div className="bg-[#E6F0F9] rounded-2xl p-8 flex flex-col justify-between min-h-[220px]">
-              <div>
-                <p className="text-[#4A5568] text-sm font-medium mb-1">Ondulação & Vento</p>
-                <p className="text-3xl font-display font-black text-[#004F8A]">
-                  {activeBeach.swellHeight}
-                </p>
-                <p className="text-sm font-bold text-[#4A5568] mt-1">
-                  Vento {activeBeach.windDirection}
-                </p>
-              </div>
-              
-              <div className="flex items-center gap-2 mt-6">
-                <Waves className="w-5 h-5 text-[#004F8A] opacity-50" />
-                <Wind className="w-5 h-5 text-[#004F8A] opacity-50" />
-              </div>
-            </div>
-
-            {/* Bottom Right Box: Water Temp & Tide */}
-            <div className="bg-[#F2EDE4] rounded-2xl p-8 flex flex-col justify-between min-h-[220px]">
-              <div>
-                <p className="text-[#5C5346] text-sm font-medium mb-1">Temperatura</p>
-                <div className="flex items-baseline gap-2">
-                  <p className="text-3xl font-display font-black text-[#0A0F16]">
-                    {activeBeach.waterTemp}
-                  </p>
-                  <span className="text-sm font-bold text-[#5C5346] uppercase">Água</span>
-                </div>
-                <p className="text-sm font-medium text-[#5C5346] mt-2 flex items-center gap-1.5">
-                  <Thermometer className="w-4 h-4" />
-                  Sol 29°C
-                </p>
-              </div>
-
-              <div className="mt-6 pt-6 border-t border-[#EAE5D9]">
-                <p className="text-xs font-bold text-[#5C5346] uppercase tracking-wider mb-1">Maré Atual</p>
-                <p className="text-lg font-bold text-[#0A0F16]">{activeBeach.tide}</p>
-              </div>
-            </div>
-
+        }
+      >
+        <div className="lado grid items-center gap-x-14 gap-y-7 pt-16 text-tinta md:grid-cols-[auto_minmax(0,1fr)] md:pt-22">
+          <div className="flex gap-1 sm:gap-3" aria-hidden="true">
+            <Flag color="#1C8757" className="w-20 lg:w-28" />
+            <Flag color="#FFC524" className="w-20 translate-y-4 lg:w-28" />
+            <Flag color="#D5351C" className="w-20 lg:w-28" />
+          </div>
+          <div>
+            <h2 className="titulo">{bigSea ? 'Mar grande. Evite entrar na água.' : 'Antes de entrar, olhe a bandeira.'}</h2>
+            <p className="mt-4 max-w-[40em] text-lg">
+              A previsão mostra o tamanho das ondas, mas não mostra as correntezas. Quem diz se dá para entrar é o
+              guarda-vidas. Emergência:{' '}
+              <a href="tel:193" className="elo text-elo">
+                193
+              </a>
+              .
+            </p>
           </div>
         </div>
-      </div>
-    </section>
+      </SeaNow>
+
+      {activeBeach ? (
+        <section className="secao lado grid items-center gap-x-16 gap-y-8 lg:grid-cols-[1.4fr_1fr]">
+          <div className="na-areia -rotate-1 bg-white p-2 sm:p-3">
+            <BeachImage key={activeBeach.id} beach={activeBeach} sizes="(max-width: 1023px) 92vw, 54vw" className="aspect-3/2 w-full object-cover" />
+          </div>
+          <div>
+            <h2 className="titulo">{activeBeach.name}</h2>
+            <p className="mt-4 text-xl leading-snug">{activeBeach.subtitle}</p>
+            {activeBeach.idealFor.length > 0 && <p className="mt-4">Boa para {listInWords(activeBeach.idealFor).toLowerCase()}.</p>}
+            {SAME_AREA.includes(activeBeach.id) && (
+              <p className="mt-4 text-suave">
+                A previsão vale para uma área de alguns quilômetros: Itaúna, Vila e Barrinha recebem os mesmos números.
+              </p>
+            )}
+            <button type="button" onClick={() => onFilterMarketplaceByBeach(activeBeach.name)} className="botao botao--mar mt-7">
+              Ver quiosques nesta praia
+            </button>
+          </div>
+        </section>
+      ) : (
+        <p className="secao lado text-lg">{loading ? 'Carregando as praias...' : error ?? 'Nenhuma praia cadastrada ainda.'}</p>
+      )}
+    </>
   );
 };

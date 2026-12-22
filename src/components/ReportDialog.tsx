@@ -46,7 +46,7 @@ export const ReportDialog: React.FC<{ target: ReportTargetInfo | null; onClose: 
       setDone(true);
     } catch (err) {
       const code = (err as { code?: string })?.code;
-      if (code === '23505') setDone(true); // já denunciou: tratamos como sucesso
+      if (code === '23505') setDone(true);
       else setError(translateDbError(err));
     } finally {
       setBusy(false);
@@ -61,7 +61,7 @@ export const ReportDialog: React.FC<{ target: ReportTargetInfo | null; onClose: 
           <button type="button" className={btnPrimary} onClick={onClose}>Fechar</button>
         </div>
       ) : (
-        <form onSubmit={submit} className="space-y-3.5" noValidate>
+        <form onSubmit={submit} className="space-y-5" noValidate>
           {error && <Notice kind="error">{error}</Notice>}
           <Field label="Qual é o problema?">
             <select className={inputCls} value={motivo} onChange={(e) => setMotivo(e.target.value as ReportReason)}>
@@ -71,9 +71,9 @@ export const ReportDialog: React.FC<{ target: ReportTargetInfo | null; onClose: 
           <Field label="Detalhes (opcional)" hint={`${detalhe.length}/500`}>
             <textarea className={inputCls} rows={3} maxLength={500} value={detalhe} onChange={(e) => setDetalhe(e.target.value)} />
           </Field>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-3">
             <button type="submit" disabled={busy} className={btnPrimary}>
-              {busy && <Loader2 className="w-4 h-4 animate-spin" />} Enviar denúncia
+              {busy && <Loader2 className="h-5 w-5 animate-spin" />} Enviar denúncia
             </button>
             <button type="button" className={btnGhost} onClick={onClose}>Cancelar</button>
           </div>

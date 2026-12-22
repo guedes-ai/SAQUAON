@@ -1,9 +1,10 @@
 import React, { useEffect, useId, useState } from 'react';
-import { X, CheckCircle, ArrowRight, ShieldCheck, AlertCircle, Loader2, LogIn } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { SaquaOnLogo } from './Logo';
 import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
 import { api } from '../lib/api';
+import { categoryColor } from '../lib/categories';
 import {
   translateDbError,
   validateBusinessName,
@@ -13,6 +14,8 @@ import {
   formatWhatsappDisplay,
 } from '../lib/validation';
 import type { MerchantCategory, PlanCode } from '../types';
+import { Loading, Modal, Notice } from './ui/Modal';
+import { Umbrella } from './Umbrella';
 
 interface MerchantModalProps {
   isOpen: boolean;
@@ -30,12 +33,7 @@ const CATEGORIAS: { value: MerchantCategory; label: string }[] = [
 
 const OUTRA_REGIAO = 'outra';
 
-const inputClass = (hasError: boolean) =>
-  `w-full px-3.5 py-2.5 bg-slate-50 border rounded-xl text-sm focus:outline-none focus:ring-2 ${
-    hasError
-      ? 'border-red-400 focus:ring-red-200 focus:border-red-500'
-      : 'border-slate-300 focus:ring-[#004F8A]/30 focus:border-[#004F8A]'
-  }`;
+const inputClass = (hasError: boolean) => `campo ${hasError ? 'border-telha!' : ''}`;
 
 export const MerchantModal: React.FC<MerchantModalProps> = ({ isOpen, onClose, defaultPlan = 'pago' }) => {
   const uid = useId();
@@ -55,7 +53,6 @@ export const MerchantModal: React.FC<MerchantModalProps> = ({ isOpen, onClose, d
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState<{ nome: string; plan: PlanCode; phone: string; praia: string } | null>(null);
 
-  // Cada vez que o modal abre, começa limpo (com Itaúna pré-selecionada, como antes)
   useEffect(() => {
     if (!isOpen) return;
     setBusinessName('');
@@ -70,16 +67,7 @@ export const MerchantModal: React.FC<MerchantModalProps> = ({ isOpen, onClose, d
     setFormError(null);
     setSubmitting(false);
     setDone(null);
-  }, [isOpen, defaultPlan]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [isOpen, onClose]);
+  }, [isOpen, defaultPlan]);
 
   if (!isOpen) return null;
 
@@ -118,7 +106,6 @@ export const MerchantModal: React.FC<MerchantModalProps> = ({ isOpen, onClose, d
         descricao: descRes.value || null,
         planoSolicitado: selectedPlan,
       });
-      // o banco passa a pessoa para "comerciante" e o estabelecimento entra na lista
       await Promise.all([refreshMerchants(), refreshProfile()]);
       setDone({
         nome: nameRes.value,
@@ -135,72 +122,53 @@ export const MerchantModal: React.FC<MerchantModalProps> = ({ isOpen, onClose, d
 
   const errorText = (key: string) =>
     errors[key] ? (
-      <p id={`${uid}-${key}-erro`} role="alert" className="mt-1 text-xs text-red-600 flex items-start gap-1">
-        <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-px" />
-        <span>{errors[key]}</span>
+      <p id={`${uid}-${key}-erro`} role="alert" className="mt-1.5 text-sm text-telha">
+        {errors[key]}
       </p>
     ) : null;
   const described = (key: string) => (errors[key] ? `${uid}-${key}-erro` : undefined);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs animate-in fade-in duration-200">
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={`${uid}-titulo`}
-        className="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200 relative animate-in zoom-in-95 duration-200 max-h-[90vh] flex flex-col"
-      >
-        {/* Header */}
-        <div className="bg-[#004F8A] text-white p-5 sm:p-6 relative shrink-0">
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Fechar"
-            className="absolute top-4 right-4 text-white/80 hover:text-white p-1 rounded-full bg-white/10 hover:bg-white/20 transition-colors cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
-
-          <div className="flex items-center gap-2 mb-2">
-            <SaquaOnLogo variant="symbol" size="sm" inverted />
-            <span className="text-[11px] font-bold tracking-widest text-[#4FA8D8] uppercase">
-              Credenciamento Oficial de Comércio
-            </span>
+    <Modal
+      open
+      keepOpen
+      fullMobile
+      onClose={onClose}
+      title="Cadastre seu estabelecimento no SAQUA ON"
+      subtitle="Conecte seu quiosque, barraca, escola de surf ou pousada a milhares de turistas em Saquarema."
+      aside={
+        <div className="absolute inset-0 overflow-hidden bg-areia">
+          <div className="absolute inset-x-0 top-0 bg-mar px-7 pt-7 pb-6">
+            <SaquaOnLogo variant="full" size="md" inverted />
+            <p className="mt-3 leading-snug text-white">Credenciamento oficial de comércio</p>
           </div>
-
-          <h3 id={`${uid}-titulo`} className="text-xl sm:text-2xl font-black font-display leading-snug">
-            Cadastre Seu Estabelecimento no SAQUA ON
-          </h3>
-          <p className="text-xs text-white/80 mt-1">
-            Conecte seu quiosque, barraca, escola de surf ou pousada a milhares de turistas em Saquarema.
+          <Umbrella color={categoryColor(category)} turn={0.2} className="absolute top-[38%] left-[18%] w-[118%]" />
+          <p className="absolute right-6 bottom-7 left-7 leading-snug font-bold">
+            <span className="-mx-2 -my-1 box-decoration-clone rounded-md bg-areia px-2 py-1">
+              Cada tipo de lugar tem um guarda-sol de uma cor. Este é o seu.
+            </span>
           </p>
         </div>
-
-        {/* Content */}
-        <div className="p-5 sm:p-6 overflow-y-auto">
+      }
+    >
           {!user ? (
-            <div className="text-center py-6">
-              <p className="text-sm text-slate-600 mb-4">Entre na sua conta para cadastrar um estabelecimento.</p>
+            <div className="space-y-5">
+              <p className="text-lg">Entre na sua conta para cadastrar um estabelecimento.</p>
               <button
                 type="button"
                 onClick={() => {
                   onClose();
                   openAuthModal({ view: 'login' });
                 }}
-                className="inline-flex items-center gap-2 bg-[#004F8A] hover:bg-[#003866] text-white font-bold text-sm py-3 px-6 rounded-xl transition-colors cursor-pointer"
+                className="botao botao--mar"
               >
-                <LogIn className="w-4 h-4" />
-                <span>Entrar</span>
+                Entrar
               </button>
             </div>
           ) : done ? (
-            <div className="text-center py-6">
-              <div className="w-14 h-14 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4">
-                <CheckCircle className="w-8 h-8 stroke-[2.5]" />
-              </div>
-
-              <h4 className="text-xl font-bold text-slate-800 mb-2">Estabelecimento Cadastrado!</h4>
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-sm mx-auto mb-6">
+            <div className="space-y-5">
+              <h3 className="text-3xl">Estabelecimento cadastrado!</h3>
+              <p className="text-lg">
                 Parabéns, <strong>{profile?.nome?.split(' ')[0] ?? 'Parceiro'}</strong>! Seu perfil já está no ar no plano{' '}
                 <strong>{planName('gratuito')}</strong>.
                 {done.plan !== 'gratuito' && (
@@ -212,31 +180,32 @@ export const MerchantModal: React.FC<MerchantModalProps> = ({ isOpen, onClose, d
                 )}
               </p>
 
-              <div className="bg-[#FAF5EE] p-4 rounded-xl border border-[#004F8A]/10 text-left text-xs text-slate-700 space-y-1.5 mb-6">
-                <p>
-                  ✓ <strong>Comércio:</strong> {done.nome}
-                </p>
-                <p>
-                  ✓ <strong>Praia:</strong> {done.praia}
-                </p>
-                <p>
-                  ✓ <strong>Contato:</strong> botão de WhatsApp direto ativado no seu perfil.
-                </p>
-              </div>
+              <dl className="divide-y divide-linha border-y border-linha">
+                {[
+                  ['Comércio', done.nome],
+                  ['Praia', done.praia],
+                  ['Contato', 'botão de WhatsApp direto ativado no seu perfil'],
+                ].map(([label, value]) => (
+                  <div key={label} className="grid grid-cols-[6.5rem_1fr] gap-3 py-3">
+                    <dt className="text-suave">{label}</dt>
+                    <dd className="font-bold">{value}</dd>
+                  </div>
+                ))}
+              </dl>
 
               <button
                 type="button"
                 onClick={onClose}
-                className="w-full bg-[#004F8A] hover:bg-[#003866] text-white font-bold text-sm py-3 rounded-xl transition-colors cursor-pointer"
+                className="botao botao--mar w-full"
               >
-                Concluir e Voltar à Navegação
+                Concluir e voltar à navegação
               </button>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} noValidate className="space-y-4">
+            <form onSubmit={handleSubmit} noValidate className="space-y-5">
               <div>
-                <label htmlFor={`${uid}-nome`} className="block text-xs font-bold text-slate-700 mb-1">
-                  Nome do Estabelecimento / Ponto Comercial *
+                <label htmlFor={`${uid}-nome`} className="mb-1.5 block font-bold">
+                  Nome do estabelecimento ou ponto comercial *
                 </label>
                 <input
                   id={`${uid}-nome`}
@@ -253,17 +222,17 @@ export const MerchantModal: React.FC<MerchantModalProps> = ({ isOpen, onClose, d
                 {errorText('nome')}
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
                 <div>
-                  <span className="block text-xs font-bold text-slate-700 mb-1">Responsável</span>
-                  <div className="w-full px-3.5 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-sm text-slate-600 truncate">
+                  <span className="mb-1.5 block font-bold">Responsável</span>
+                  <div className="flex min-h-[50px] items-center truncate rounded-xl bg-areia-clara px-4">
                     {profile?.nome ?? user.email}
                   </div>
-                  <p className="text-[10px] text-slate-400 mt-1">É o nome da sua conta.</p>
+                  <p className="mt-1.5 text-sm text-suave">É o nome da sua conta.</p>
                 </div>
 
                 <div>
-                  <label htmlFor={`${uid}-phone`} className="block text-xs font-bold text-slate-700 mb-1">
+                  <label htmlFor={`${uid}-phone`} className="mb-1.5 block font-bold">
                     WhatsApp com DDD *
                   </label>
                   <input
@@ -283,9 +252,9 @@ export const MerchantModal: React.FC<MerchantModalProps> = ({ isOpen, onClose, d
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
                 <div>
-                  <label htmlFor={`${uid}-categoria`} className="block text-xs font-bold text-slate-700 mb-1">
+                  <label htmlFor={`${uid}-categoria`} className="mb-1.5 block font-bold">
                     Categoria
                   </label>
                   <select
@@ -303,8 +272,8 @@ export const MerchantModal: React.FC<MerchantModalProps> = ({ isOpen, onClose, d
                 </div>
 
                 <div>
-                  <label htmlFor={`${uid}-praia`} className="block text-xs font-bold text-slate-700 mb-1">
-                    Praia de Atuação
+                  <label htmlFor={`${uid}-praia`} className="mb-1.5 block font-bold">
+                    Praia de atuação
                   </label>
                   <select
                     id={`${uid}-praia`}
@@ -322,10 +291,10 @@ export const MerchantModal: React.FC<MerchantModalProps> = ({ isOpen, onClose, d
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2 sm:items-end">
                 <div>
-                  <label htmlFor={`${uid}-instagram`} className="block text-xs font-bold text-slate-700 mb-1">
-                    Instagram <span className="font-normal text-slate-400">(opcional)</span>
+                  <label htmlFor={`${uid}-instagram`} className="mb-1.5 block font-bold">
+                    Instagram <span className="font-normal text-suave">(opcional)</span>
                   </label>
                   <input
                     id={`${uid}-instagram`}
@@ -342,8 +311,8 @@ export const MerchantModal: React.FC<MerchantModalProps> = ({ isOpen, onClose, d
                 </div>
 
                 <div>
-                  <label htmlFor={`${uid}-endereco`} className="block text-xs font-bold text-slate-700 mb-1">
-                    Endereço / referência <span className="font-normal text-slate-400">(opcional)</span>
+                  <label htmlFor={`${uid}-endereco`} className="mb-1.5 block font-bold">
+                    Endereço / referência <span className="font-normal text-suave">(opcional)</span>
                   </label>
                   <input
                     id={`${uid}-endereco`}
@@ -361,8 +330,8 @@ export const MerchantModal: React.FC<MerchantModalProps> = ({ isOpen, onClose, d
               </div>
 
               <div>
-                <label htmlFor={`${uid}-descricao`} className="block text-xs font-bold text-slate-700 mb-1">
-                  O que você oferece? <span className="font-normal text-slate-400">(opcional)</span>
+                <label htmlFor={`${uid}-descricao`} className="mb-1.5 block font-bold">
+                  O que você oferece? <span className="font-normal text-suave">(opcional)</span>
                 </label>
                 <input
                   id={`${uid}-descricao`}
@@ -379,13 +348,11 @@ export const MerchantModal: React.FC<MerchantModalProps> = ({ isOpen, onClose, d
               </div>
 
               <div>
-                <span className="block text-xs font-bold text-slate-700 mb-1">Plano Escolhido</span>
+                <span className="mb-1.5 block font-bold">Plano escolhido</span>
                 {plans.length === 0 ? (
-                  <p className="text-xs text-slate-500 flex items-center gap-1.5">
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" /> Carregando planos...
-                  </p>
+                  <Loading>Carregando planos...</Loading>
                 ) : (
-                  <div role="radiogroup" aria-label="Plano" className="grid grid-cols-3 gap-2">
+                  <div role="radiogroup" aria-label="Plano" className="grid gap-2">
                     {plans.map((p) => {
                       const isSelected = selectedPlan === p.id;
                       return (
@@ -395,53 +362,38 @@ export const MerchantModal: React.FC<MerchantModalProps> = ({ isOpen, onClose, d
                           role="radio"
                           aria-checked={isSelected}
                           onClick={() => setSelectedPlan(p.id)}
-                          className={`p-2.5 rounded-xl border text-center transition-all cursor-pointer ${
-                            isSelected
-                              ? 'bg-[#004F8A] text-white border-[#004F8A] shadow-xs'
-                              : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                          className={`flex min-h-13 cursor-pointer items-center justify-between gap-4 rounded-xl px-4 text-left transition-colors ${
+                            isSelected ? 'bg-mar text-white' : 'bg-areia-clara hover:bg-areia'
                           }`}
                         >
-                          <span className="block text-xs font-bold truncate">{p.name}</span>
-                          <span className={`text-[11px] ${isSelected ? 'text-[#4FA8D8]' : 'text-slate-500'}`}>
-                            {p.price === '0' ? 'Grátis' : `R$ ${p.price}/mês`}
-                          </span>
+                          <span className="font-bold">{p.name}</span>
+                          <span className="shrink-0">{p.price === '0' ? 'Grátis' : `R$ ${p.price}/mês`}</span>
                         </button>
                       );
                     })}
                   </div>
                 )}
                 {selectedPlan !== 'gratuito' && (
-                  <p className="text-[11px] text-slate-500 mt-1.5">
+                  <p className="mt-2 text-sm text-suave">
                     Seu perfil entra no ar já no plano gratuito; a equipe ativa o plano escolhido após o contato.
                   </p>
                 )}
               </div>
 
-              <p className="text-[11px] text-slate-500 flex items-center gap-1.5 pt-1">
-                <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>Em conformidade com a LGPD e regulamentação turística de Saquarema.</span>
-              </p>
+              <p className="text-sm text-suave">Em conformidade com a LGPD e regulamentação turística de Saquarema.</p>
 
-              {formError && (
-                <div role="alert" className="flex items-start gap-2 bg-red-50 border border-red-200 text-red-700 text-xs font-medium rounded-xl p-3">
-                  <AlertCircle className="w-4 h-4 shrink-0 mt-px" />
-                  <span>{formError}</span>
-                </div>
-              )}
+              {formError && <Notice kind="error">{formError}</Notice>}
 
               <button
                 type="submit"
                 disabled={submitting || plans.length === 0}
-                className="w-full bg-[#004F8A] hover:bg-[#003866] disabled:opacity-60 disabled:cursor-not-allowed text-white font-black text-sm py-3.5 px-4 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer mt-4"
+                className="botao botao--mar w-full"
               >
-                {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
-                <span>{submitting ? 'Enviando...' : 'Enviar Cadastro'}</span>
-                {!submitting && <ArrowRight className="w-4 h-4" />}
+                {submitting && <Loader2 className="h-5 w-5 animate-spin" />}
+                {submitting ? 'Enviando...' : 'Enviar cadastro'}
               </button>
             </form>
           )}
-        </div>
-      </div>
-    </div>
+    </Modal>
   );
 };
