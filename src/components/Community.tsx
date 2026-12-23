@@ -39,7 +39,7 @@ export const Community: React.FC<CommunityProps> = ({ onReport }) => {
   const [error, setError] = useState<string | null>(null);
   const [text, setText] = useState('');
   const [praiaId, setPraiaId] = useState('');
-  const [foto, setFoto] = useState<string[]>([]);
+  const [foto, setFoto] = useState('');
   const [sending, setSending] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [filtroPraia, setFiltroPraia] = useState('');
@@ -113,9 +113,9 @@ export const Community: React.FC<CommunityProps> = ({ onReport }) => {
         try {
           const id = (await supabase.auth.getUser()).data.user?.id;
           if (!id) throw { code: '42501' };
-          await api.criarPublicacao({ usuarioId: id, conteudo, praiaId: praiaId || null, fotoUrl: foto[0] ?? null });
+          await api.criarPublicacao({ usuarioId: id, conteudo, praiaId: praiaId || null, fotoUrl: foto || null });
           setText('');
-          setFoto([]);
+          setFoto('');
           await load();
         } catch (err) {
           setFormError(translateDbError(err));
@@ -176,7 +176,7 @@ export const Community: React.FC<CommunityProps> = ({ onReport }) => {
               onChange={(e) => setText(e.target.value)}
               aria-label="Nova publicação"
             />
-            {user && <PhotoUploader urls={foto} onChange={setFoto} folder="posts" max={1} label="Foto" />}
+            {user && <PhotoUploader url={foto} onChange={setFoto} folder="posts" label="Foto" />}
             <div className="flex flex-wrap items-center gap-3">
               <select className={`${inputCls} flex-[1_1_210px]`} value={praiaId} onChange={(e) => setPraiaId(e.target.value)} aria-label="Praia">
                 <option value="">Qual praia? (opcional)</option>
@@ -403,7 +403,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, reactions, onReact, canDelete
 
       <div className="px-2 pt-4 pb-2 sm:px-3">
         <div className="flex items-center gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-mar font-bold text-white" aria-hidden="true">{getInitials(post.autor)}</span>
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-mar font-bold text-white" aria-hidden="true">{getInitials(post.autor)}</span>
           <div className="min-w-0">
             <p className="truncate font-bold">{post.autor}</p>
             <p className="text-sm text-suave">{fmt(post.criadoEm)}{!post.fotoUrl && post.praia ? `, ${post.praia}` : ''}</p>

@@ -214,6 +214,7 @@
   .campo::placeholder { color: var(--suave); opacity: 1; }
   .campo:focus { outline: 3px solid var(--elo); outline-offset: 1px; border-color: transparent; }
   .campo:disabled { opacity: 0.65; }
+  .campo[aria-invalid='true'] { border: 2px solid var(--telha); }
 
   .regua { width: 100%; height: 52px; appearance: none; background: transparent; cursor: pointer; }
   .regua::-webkit-slider-runnable-track { height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--sol) var(--cheio), rgb(255 255 255 / 0.32) var(--cheio)); }
@@ -436,7 +437,7 @@ a.canga:hover { transform: translateY(-5px) rotate(-0.6deg); }
 .leaflet-container .leaflet-bar.leaflet-bar a.leaflet-disabled { opacity: 0.55; }
 .pino { cursor: pointer; }
 .pino .guarda-sol { transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.pino:hover .guarda-sol, .pino.is-ativo .guarda-sol { transform: scale(1.28); }
+.pino:hover .guarda-sol { transform: scale(1.28); }
 .pino:focus-visible { border-radius: 50%; }
 .leaflet-tooltip.nome-no-mapa {
   padding: 0; border: 0; background: none; box-shadow: none; color: #06283d;

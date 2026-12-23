@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { MapContainer, Marker, Popup, Tooltip, ZoomControl, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -18,7 +18,7 @@ import { PlanBadge } from './PlanBadge';
 interface KiosksMapProps {
   kiosks: KioskMerchant[];
   still?: boolean;
-  activeId?: string | null;
+  hrefOf?: (kiosk: KioskMerchant) => string;
 }
 
 type Placed = KioskMerchant & { lat: number; lng: number };
@@ -99,9 +99,34 @@ function placeNames(map: L.Map, kiosks: Placed[], before: Record<string, Side | 
   return result;
 }
 
-const Umbrellas: React.FC<{ kiosks: Placed[]; activeId?: string | null }> = ({ kiosks, activeId }) => {
+const PlacePopup = memo<{ kiosk: Placed; href: string }>(({ kiosk: k, href }) => (
+  <Popup maxWidth={270} minWidth={240}>
+    <div className="relative h-32 w-full bg-areia-clara">
+      <img src={sized(k.image, 540) || FALLBACK_IMAGE} alt="" className="h-full w-full object-cover" referrerPolicy="no-referrer" />
+      <PlanBadge plan={k.plan} className="absolute bottom-2 left-2" />
+    </div>
+    <div className="p-4 text-base">
+      <h3 className="text-[1.375rem]">{k.name}</h3>
+      <p className="mt-1! text-suave">
+        {k.category}, {k.beach}
+      </p>
+      {k.reviewCount > 0 && (
+        <p className="mt-1! flex items-center gap-1.5">
+          <Star className="h-4 w-4 fill-sol text-sol" aria-hidden="true" />
+          <strong>{formatDecimal(k.rating)}</strong>
+          <span className="text-suave">({k.reviewCount})</span>
+        </p>
+      )}
+      <p className="mt-1! text-sm text-suave">{k.distanceOrAddress}</p>
+      <a href={href} className="botao botao--menor mt-3 w-full text-noite!">
+        Ver perfil
+      </a>
+    </div>
+  </Popup>
+));
+
+const Umbrellas: React.FC<{ kiosks: Placed[]; hrefOf: (kiosk: KioskMerchant) => string }> = ({ kiosks, hrefOf }) => {
   const map = useMap();
-  const markers = useRef(new Map<string, L.Marker>());
   const [sides, setSides] = useState<Record<string, Side | null>>({});
 
   useEffect(() => {
@@ -114,73 +139,40 @@ const Umbrellas: React.FC<{ kiosks: Placed[]; activeId?: string | null }> = ({ k
     };
   }, [map, kiosks]);
 
-  useEffect(() => {
-    markers.current.forEach((m, id) => m.getElement()?.classList.toggle('is-ativo', id === activeId));
-  }, [activeId]);
-
-  const icons = useMemo(
+  const pins = useMemo(
     () =>
-      new Map(
-        kiosks.map((k, i) => {
-          const size = pinSize(k);
-          return [
-            k.id,
-            L.divIcon({
-              className: 'pino',
-              html: umbrellaMarker({ color: categoryColor(k.category), turn: 0.2 + i * 0.37, star: isFeatured(k) }, size),
-              iconSize: [size, size],
-              popupAnchor: [0, -size / 2],
-            }),
-          ];
-        })
-      ),
+      kiosks.map((k, i) => {
+        const size = pinSize(k);
+        const position: L.LatLngTuple = [k.lat, k.lng];
+        const icon = L.divIcon({
+          className: 'pino',
+          html: umbrellaMarker({ color: categoryColor(k.category), turn: 0.2 + i * 0.37, star: isFeatured(k) }, size),
+          iconSize: [size, size],
+          popupAnchor: [0, -size / 2],
+        });
+        return { k, size, position, icon };
+      }),
     [kiosks]
   );
 
   return (
     <>
-      {kiosks.map((k) => {
+      {pins.map(({ k, size, position, icon }) => {
         const side = sides[k.id];
-        const gap = pinSize(k) / 2 + 6;
+        const gap = size / 2 + 6;
         const offset: Record<Side, L.PointTuple> = { right: [gap, 0], left: [-gap, 0], top: [0, -gap + 4], bottom: [0, gap - 4] };
         return (
           <Marker
             key={k.id}
-            ref={(m) => {
-              if (m) markers.current.set(k.id, m);
-              else markers.current.delete(k.id);
-            }}
-            position={[k.lat, k.lng]}
-            icon={icons.get(k.id)}
+            position={position}
+            icon={icon}
             zIndexOffset={isFeatured(k) ? 1000 : 0}
             title={k.name}
           >
             <Tooltip key={side ?? 'mouse'} permanent={!!side} direction={side ?? 'top'} offset={offset[side ?? 'top']} opacity={1} className="nome-no-mapa">
               {mapName(k)}
             </Tooltip>
-            <Popup maxWidth={270} minWidth={240}>
-              <div className="relative h-32 w-full bg-areia-clara">
-                <img src={sized(k.image, 540) || FALLBACK_IMAGE} alt="" className="h-full w-full object-cover" referrerPolicy="no-referrer" />
-                <PlanBadge plan={k.plan} className="absolute bottom-2 left-2" />
-              </div>
-              <div className="p-4 text-base">
-                <h3 className="text-[1.375rem]">{k.name}</h3>
-                <p className="mt-1! text-suave">
-                  {k.category}, {k.beach}
-                </p>
-                {k.reviewCount > 0 && (
-                  <p className="mt-1! flex items-center gap-1.5">
-                    <Star className="h-4 w-4 fill-sol text-sol" aria-hidden="true" />
-                    <strong>{formatDecimal(k.rating)}</strong>
-                    <span className="text-suave">({k.reviewCount})</span>
-                  </p>
-                )}
-                <p className="mt-1! text-sm text-suave">{k.distanceOrAddress}</p>
-                <a href={merchantHash(k)} className="botao botao--menor mt-3 w-full text-noite!">
-                  Ver perfil
-                </a>
-              </div>
-            </Popup>
+            <PlacePopup kiosk={k} href={hrefOf(k)} />
           </Marker>
         );
       })}
@@ -188,7 +180,7 @@ const Umbrellas: React.FC<{ kiosks: Placed[]; activeId?: string | null }> = ({ k
   );
 };
 
-export const KiosksMap: React.FC<KiosksMapProps> = ({ kiosks, still, activeId }) => {
+export const KiosksMap: React.FC<KiosksMapProps> = ({ kiosks, still, hrefOf = merchantHash }) => {
   const { theme } = useTheme();
   const placed = useMemo(
     () => sortByPlan(kiosks).filter((k): k is Placed => Number.isFinite(k.lat) && Number.isFinite(k.lng)),
@@ -209,7 +201,7 @@ export const KiosksMap: React.FC<KiosksMapProps> = ({ kiosks, still, activeId })
         <Tiles night={theme === 'escuro'} />
         <ZoomControl position="bottomright" zoomInTitle="Aproximar" zoomOutTitle="Afastar" />
         <FrameOnce kiosks={placed} />
-        <Umbrellas kiosks={placed} activeId={activeId} />
+        <Umbrellas kiosks={placed} hrefOf={hrefOf} />
       </MapContainer>
       {placed.length === 0 && (
         <p className="absolute inset-x-4 top-4 z-[500] mx-auto max-w-md rounded-xl bg-papel px-4 py-3 text-center">

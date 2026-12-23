@@ -23,12 +23,13 @@ const LEGACY_ANCHORS: Record<string, RouteId> = {
   radar: 'mar',
   'encontre-sua-praia': 'mar',
   marketplace: 'quiosques',
-  mapa: 'quiosques',
   eventos: 'eventos',
   comunidade: 'comunidade',
   igreja: 'historia',
   comerciantes: 'comerciantes',
 };
+
+const currentHash = () => (window.location.hash === '#mapa' ? '#/quiosques?ver=mapa' : window.location.hash);
 
 export interface ParsedHash {
   route: RouteId;
@@ -36,7 +37,7 @@ export interface ParsedHash {
   merchantSlug: string | null;
 }
 
-export function parseHash(hash: string = window.location.hash): ParsedHash {
+export function parseHash(hash: string = currentHash()): ParsedHash {
   const raw = hash.replace(/^#/, '');
 
   if (raw.startsWith('/')) {
@@ -77,7 +78,7 @@ export function useMerchantSlug(): string | null {
 export function useRouteParam(name: string): string | null {
   return useSyncExternalStore(
     subscribe,
-    () => new URLSearchParams(window.location.hash.split('?')[1] ?? '').get(name),
+    () => new URLSearchParams(currentHash().split('?')[1] ?? '').get(name),
     () => null
   );
 }

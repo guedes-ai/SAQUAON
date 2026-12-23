@@ -10,7 +10,7 @@ import { useRoute, type RouteId } from '../lib/router';
 interface NavbarProps {
   onOpenMerchantModal: () => void;
   onOpenAppPreview: () => void;
-  onEditBusiness?: (id: string) => void;
+  onEditBusiness: (id: string) => void;
   onOpenAdmin?: () => void;
 }
 
@@ -147,8 +147,8 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenMerchantModal, onOpenAppPr
                 <p className="truncate font-display text-2xl font-bold">{profile?.nome ?? user.email}</p>
                 <p className="truncate text-suave">{user.email}</p>
 
-                <p className="mt-5 mb-1 font-bold">Meus estabelecimentos</p>
-                <MyBusinessList userId={user.id} onEdit={onEditBusiness && ((id) => run(() => onEditBusiness(id))())} />
+                <p className="mt-5 mb-1.5 font-bold">Meus estabelecimentos</p>
+                <MyBusinessList userId={user.id} onEdit={(id) => run(() => onEditBusiness(id))()} />
 
                 <div className="mt-5 grid gap-3">
                   {isAdmin && onOpenAdmin && (

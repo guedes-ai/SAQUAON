@@ -159,7 +159,15 @@ export default function App() {
 
       <Suspense fallback={null}>
         {isMerchantModalOpen && (
-          <MerchantModal isOpen onClose={() => setIsMerchantModalOpen(false)} defaultPlan={selectedPlanForModal} />
+          <MerchantModal
+            isOpen
+            onClose={() => setIsMerchantModalOpen(false)}
+            onComplete={(id) => {
+              setIsMerchantModalOpen(false);
+              setEditBusinessId(id);
+            }}
+            defaultPlan={selectedPlanForModal}
+          />
         )}
         {isUserPreviewModalOpen && <UserExperienceModal isOpen onClose={() => setIsUserPreviewModalOpen(false)} />}
         {reviewTarget && <ReviewModal merchant={reviewTarget} onClose={() => setReviewTarget(null)} onSaved={() => void refreshMerchants()} />}

@@ -14,7 +14,7 @@ O visual é a praia de Saquarema vista de cima: mar em movimento, areia e guarda
 
 - **Início:** altura das ondas de agora em Itaúna, mapa da orla, quiosques em alta e próximas datas da agenda.
 - **Mar:** ondas, vento, maré e temperatura de cada praia, com previsão que se atualiza sozinha, e uma busca de praia pelo que a pessoa quer fazer.
-- **Quiosques:** quiosques, restaurantes, escolas de surf, pousadas e ambulantes, em lista e no mapa, com filtros, favoritos e avaliações. Cada tipo de lugar é um guarda-sol de uma cor, igual na lista e no mapa.
+- **Quiosques:** quiosques, restaurantes, escolas de surf, pousadas e ambulantes, com filtros, favoritos e avaliações. A página tem duas abas: **Lista**, com os lugares em duas colunas (uma no celular), e **Mapa**. Cada tipo de lugar é um guarda-sol de uma cor, igual nas duas.
 - **Eventos:** agenda da cidade e contagem regressiva para a etapa da WSL.
 - **Comunidade:** publicações com foto, reações, comentários e denúncias.
 - **História:** a Igreja de Nossa Senhora de Nazareth.
@@ -23,7 +23,7 @@ O visual é a praia de Saquarema vista de cima: mar em movimento, areia e guarda
 **Para comerciantes**
 
 - Cadastro do estabelecimento no plano Gratuito, Pro ou Master.
-- Edição pelo próprio site: dados, fotos, cardápio ou serviços, promoções e eventos.
+- Edição pelo próprio site: dados, fotos, cardápio ou serviços, promoções e eventos. No computador, o cartão da vitrine aparece ao lado e muda enquanto a pessoa edita.
 - Estatísticas de visitas e cliques nos planos Pro e Master.
 
 **Para administradores**
@@ -162,7 +162,8 @@ O comerciante só **pede** o plano: quem ativa é o administrador, na aba Estabe
 **De quem usa o site:** ficam na pasta `fotos` do Supabase Storage.
 
 - Aceita JPG, PNG e WebP de até 20 MB. O navegador reduz a foto antes de enviar (lado maior de 1600 px).
-- Cada estabelecimento tem até 10 fotos, e a primeira é a capa. Cada publicação tem 1 foto.
+- Cada estabelecimento tem até 10 fotos, e a primeira é a capa. Para trocar a capa, use **Pôr na capa** na aba Fotos. Cada publicação tem 1 foto.
+- No perfil do comércio, dados e fotos só mudam no site depois de **Salvar alterações**. Quem sai sem salvar é avisado antes.
 - Cada pessoa só envia e apaga arquivos na própria pasta.
 
 ## CAPTCHA (opcional)
@@ -183,10 +184,16 @@ Ligue os dois lados juntos. Se só o Supabase estiver ligado, o cadastro e o log
 | Cores do mar animado | `src/lib/seaShader.ts` (a areia precisa ter a mesma cor nos dois arquivos) |
 | Fotos do site e créditos | `src/lib/fotos.ts` e `public/fotos/` |
 | Próxima etapa da WSL | `src/lib/wsl.ts` (sem data confirmada, use `dateConfirmed: false`) |
-| Tipos de lugar e cor do guarda-sol | `src/lib/categories.ts` |
+| Tipos de lugar, cor do guarda-sol e nome da lista de preços (cardápio, serviços ou produtos) | `src/lib/categories.ts` |
+| Lista de lugares e aba do mapa | `src/components/KioskMarketplace.tsx` (cada cartão é o `PlaceCard.tsx`, e o mapa é o `KiosksMap.tsx`) |
+| Janela que abre ao clicar em um lugar | `src/components/MerchantDetailModal.tsx` |
 | Praia nova na previsão do mar | `SPOTS` e `SHORT_NAMES` em `src/lib/mar.ts` |
 | Itens do menu | `src/components/Navbar.tsx` |
 | Perguntas frequentes | `src/components/SocialProofAndFaq.tsx` |
+| Telas de editar o comércio | `src/components/MyBusinessModal.tsx` e a pasta `src/components/business/` |
+| Som das ondas | `src/utils/oceanAudio.ts` (o volume inicial é `DEFAULT_VOLUME`) |
+| Ícone da aba | `favicon.svg`, `favicon.ico` e `apple-touch-icon.png`, na pasta `public/` |
+| Foto e texto da prévia do link | `public/previa-do-link.jpg` (1200 x 630) e as linhas `og:` do `index.html` |
 | Fontes e palavras da busca de eventos | `FONTES`, `PARECE_EVENTO` e `NAO_E_EVENTO` em `api/noticias.ts` |
 | Nome, preço e itens dos planos | tabela `planos` no Supabase |
 
@@ -196,7 +203,7 @@ O link para o Open-Meteo, perto dos números do mar, é uma exigência da licen�
 
 ```
 api/             busca de eventos nas notícias (roda no servidor)
-public/          logos, letras e fotos
+public/          logos, ícones, letras e fotos
 src/
   App.tsx        páginas e janelas do site
   index.css      cores, letras e estilos
@@ -225,7 +232,8 @@ vercel deploy --prod --build-env VITE_SUPABASE_URL=https://xxxx.supabase.co --bu
 
 - Os dois valores vão no comando porque não estão guardados na Vercel. Assim o site nunca sobe sem o banco.
 - `vercel ls` mostra as versões publicadas. Para voltar a uma anterior, use `vercel rollback` com o endereço dela.
-- Se o endereço do site mudar, atualize também o Supabase, em Authentication → URL Configuration.
+- Se o endereço do site mudar, atualize também o Supabase, em Authentication → URL Configuration, e as linhas `og:url` e `og:image` do `index.html`.
+- O WhatsApp guarda a prévia do link por um tempo. Depois de trocar a foto, a antiga ainda pode aparecer por alguns dias.
 
 ## Guardar as mudanças no GitHub
 
@@ -254,8 +262,8 @@ git push
 - **`ENOENT ... package.json`:** o terminal está na pasta errada. Entre na pasta que tem o `package.json`.
 - **Faixa amarela "Supabase não configurado":** falta o `.env`, ele está na pasta errada, ou o servidor não foi reiniciado depois de criá-lo.
 - **"Sem conexão com o servidor" ou site sem praias:** endereço ou chave errados no `.env`, ou projeto do Supabase pausado. O plano gratuito pausa depois de alguns dias sem uso; quem tem acesso ao projeto clica em Restore project.
-- **Erro na aba Estatísticas:** falta rodar o arquivo 3 do banco.
-- **A foto não sobe:** confira se existe a pasta `fotos` no Storage e leia a mensagem que aparece embaixo do botão.
+- **"A contagem de visitas ainda não foi ligada" na aba Estatísticas:** falta rodar o arquivo 3 do banco.
+- **A foto não sobe:** confira se existe a pasta `fotos` no Storage e leia a mensagem que aparece na tela.
 - **"A busca não respondeu agora" na aba Eventos:** os portais estão fora do ar. O cadastro na mão continua funcionando.
 - **Não aparece o painel do administrador:** a conta ainda não é de administrador, ou falta sair e entrar de novo.
 - **Cadastro falha com CAPTCHA:** falta a Site Key no site ou a Secret Key no Supabase.

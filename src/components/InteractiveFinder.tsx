@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { MessageCircle, Star } from 'lucide-react';
 import { useData } from '../context/DataContext';
-import { merchantHash } from '../lib/links';
+import { merchantHash, whatsAppUrl } from '../lib/links';
 import { formatDecimal, seaSentence } from '../lib/mar';
 import { sortByPlan } from '../lib/plans';
+import { trackEvent } from '../lib/tracking';
 import type { BeachThing } from '../lib/umbrella';
 import { BeachImage } from './BeachImage';
 import { SeaCredit } from './SeaCredit';
@@ -180,11 +181,10 @@ export const InteractiveFinder: React.FC<InteractiveFinderProps> = ({ onSeeBeach
                       Ver perfil
                     </a>
                     <a
-                      href={`https://wa.me/${place.whatsAppNumber}?text=${encodeURIComponent(
-                        `Olá! Vi o ${place.name} no app SAQUA ON e queria informações sobre vagas e cardápio de hoje!`
-                      )}`}
+                      href={whatsAppUrl(place)}
                       target="_blank"
                       rel="noreferrer"
+                      onClick={() => trackEvent(place.id, 'whatsapp')}
                       className="botao botao--linha botao--menor"
                     >
                       <MessageCircle className="h-5 w-5" /> WhatsApp

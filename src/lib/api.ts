@@ -189,6 +189,7 @@ export interface MyBusiness {
   status: 'ativo' | 'inativo' | 'suspenso';
   verificado: boolean;
   praia: string | null;
+  foto: string | null;
 }
 
 export interface Review {
@@ -454,7 +455,7 @@ export function createApi(client: SupabaseClient) {
   async function fetchMeusComerciantes(userId: string): Promise<MyBusiness[]> {
     const { data, error } = await client
       .from('comerciantes')
-      .select('id, nome_negocio, categoria, plano_codigo, plano_solicitado, status, verificado, praias(nome)')
+      .select('id, nome_negocio, categoria, plano_codigo, plano_solicitado, status, verificado, fotos, praias(nome)')
       .eq('usuario_id', userId)
       .order('criado_em', { ascending: false });
     if (error) throw error;
@@ -467,6 +468,7 @@ export function createApi(client: SupabaseClient) {
       status: r.status,
       verificado: r.verificado,
       praia: r.praias?.nome ?? null,
+      foto: r.fotos?.[0] ?? null,
     }));
   }
 

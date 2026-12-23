@@ -464,7 +464,7 @@ const UsersTab: React.FC = () => {
         <ul className="divide-y divide-linha border-y border-linha">
           {list.map((u) => (
             <li key={u.id} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3.5 gap-y-3 py-4 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-mar font-bold text-white" aria-hidden="true">{initials(u.nome)}</span>
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-mar font-bold text-white" aria-hidden="true">{initials(u.nome)}</span>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-bold">{u.nome}</p>
                 <p className="truncate text-sm text-suave">{u.email}, desde {date(u.criadoEm)}</p>

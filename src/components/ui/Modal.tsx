@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Loader2, X } from 'lucide-react';
 
@@ -13,6 +13,9 @@ interface ModalProps {
   fullMobile?: boolean;
   keepOpen?: boolean;
   aside?: React.ReactNode;
+  asideWide?: boolean;
+  heading?: React.ReactNode;
+  footer?: React.ReactNode;
 }
 
 let openCount = 0;
@@ -33,7 +36,7 @@ const unlockScroll = () => {
   if (openCount === 0) document.body.style.overflow = savedOverflow;
 };
 
-export const Modal: React.FC<ModalProps> = ({ open, title, subtitle, onClose, children, wide, large, fullMobile, keepOpen, aside }) => {
+export const Modal: React.FC<ModalProps> = ({ open, title, subtitle, onClose, children, wide, large, fullMobile, keepOpen, aside, asideWide, heading, footer }) => {
   const onCloseRef = useRef(onClose);
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -68,18 +71,21 @@ export const Modal: React.FC<ModalProps> = ({ open, title, subtitle, onClose, ch
         aria-label={title}
         className={`flex w-full overflow-hidden bg-papel text-tinta ${large ? 'sm:h-[50rem] sm:max-w-5xl' : wide || aside ? 'sm:h-auto sm:max-w-3xl' : 'sm:h-auto sm:max-w-xl'} ${fullMobile ? 'h-[100dvh] max-h-[100dvh]' : 'max-h-[92dvh] rounded-t-2xl'} sm:max-h-[92dvh] sm:rounded-2xl`}
       >
-        {aside && <div className="relative hidden w-[38%] shrink-0 md:block">{aside}</div>}
+        {aside && <div className={`relative hidden shrink-0 md:block ${asideWide ? 'w-[46%]' : 'w-[38%]'}`}>{aside}</div>}
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex shrink-0 items-start justify-between gap-4 pt-5 pr-3 pb-4 pl-5 sm:pt-6 sm:pr-4 sm:pl-7">
-            <div className="min-w-0">
-              <h2 className="line-clamp-3 pb-0.5 text-[1.75rem] sm:text-[2.125rem]">{title}</h2>
-              {subtitle && <p className="mt-1 line-clamp-3 text-suave">{subtitle}</p>}
-            </div>
+            {heading ?? (
+              <div className="min-w-0">
+                <h2 className="line-clamp-3 pb-0.5 text-[1.75rem] sm:text-[2.125rem]">{title}</h2>
+                {subtitle && <p className="mt-1 line-clamp-3 text-suave">{subtitle}</p>}
+              </div>
+            )}
             <button type="button" onClick={onClose} aria-label="Fechar" className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl transition-colors hover:bg-areia-clara">
               <X className="h-6 w-6" />
             </button>
           </div>
           <div className="flex-1 overflow-y-auto px-5 pt-1 pb-6 sm:px-7 sm:pb-7">{children}</div>
+          {footer && <div className="shrink-0 border-t border-linha px-5 py-3.5 sm:px-7">{footer}</div>}
         </div>
       </div>
     </div>,
@@ -109,14 +115,45 @@ export const Loading: React.FC<{ children?: React.ReactNode }> = ({ children = '
   <p className="flex items-center gap-2 text-suave"><Loader2 className="h-5 w-5 animate-spin" /> {children}</p>
 );
 
-export const Field: React.FC<{ label: string; hint?: string; error?: string; children: React.ReactNode }> = ({
+export function Choice<T extends string>({ label, value, options, onChange, onSand }: {
+  label: string;
+  value: T;
+  options: { value: T; label: string; art?: React.ReactNode }[];
+  onChange: (value: T) => void;
+  onSand?: boolean;
+}) {
+  const name = useId();
+  return (
+    <fieldset className="min-w-0">
+      <legend className="mb-1.5 font-bold">{label}</legend>
+      <div className="flex flex-wrap gap-2">
+        {options.map((o) => (
+          <label
+            key={o.value}
+            className={`relative flex min-h-12 cursor-pointer items-center gap-2 rounded-xl font-bold transition-shadow hover:shadow-[inset_0_0_0_2px_var(--linha)] has-checked:shadow-[inset_0_0_0_3px_var(--elo)] has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-elo ${onSand ? 'bg-papel' : 'bg-areia-clara'} ${o.art ? 'py-1.5 pr-4 pl-2' : 'px-4'}`}
+          >
+            <input type="radio" name={name} value={o.value} checked={o.value === value} onChange={() => onChange(o.value)} className="sr-only" />
+            {o.art}
+            {o.label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+export const Field: React.FC<{ label: string; note?: string; hint?: string; error?: string; children: React.ReactNode }> = ({
   label,
+  note,
   hint,
   error,
   children,
 }) => (
   <label className="block">
-    <span className="mb-1.5 block font-bold">{label}</span>
+    <span className="mb-1.5 flex items-baseline justify-between gap-4 font-bold">
+      {label}
+      {note && <span className="shrink-0 text-sm font-normal text-suave">{note}</span>}
+    </span>
     {children}
     {hint && !error && <span className="mt-1.5 block text-sm text-suave">{hint}</span>}
     {error && <span className="mt-1.5 block text-sm text-telha">{error}</span>}
@@ -128,32 +165,46 @@ export const Tabs: React.FC<{
   active: string;
   onChange: (id: string) => void;
   sticky?: boolean;
-}> = ({ tabs, active, onChange, sticky }) => (
-  <div
-    role="tablist"
-    className={`no-scrollbar flex gap-1 overflow-x-auto border-b border-linha bg-papel ${
-      sticky ? 'sticky -top-1 z-10 -mx-5 -mt-1 mb-6 px-5 pt-1 sm:-mx-7 sm:px-7' : 'mb-5'
-    }`}
-  >
-    {tabs.map((t) => (
-      <button
-        key={t.id}
-        type="button"
-        role="tab"
-        aria-selected={active === t.id}
-        onClick={() => onChange(t.id)}
-        className={`min-h-12 cursor-pointer border-b-4 px-3.5 font-bold whitespace-nowrap transition-colors -outline-offset-3! ${
-          active === t.id ? 'border-elo text-elo' : 'border-transparent text-suave hover:text-tinta'
-        }`}
-      >
-        {t.label}
-        {t.badge ? (
-          <span className="ml-2 inline-block min-w-6 rounded-lg bg-[#c0331a] px-1.5 text-center text-sm leading-6 text-white">{t.badge}</span>
-        ) : null}
-      </button>
-    ))}
-  </div>
-);
+}> = ({ tabs, active, onChange, sticky }) => {
+  const barRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const bar = barRef.current;
+    const tab = bar?.querySelector('[aria-selected="true"]');
+    if (!bar || !tab) return;
+    const outer = bar.getBoundingClientRect();
+    const inner = tab.getBoundingClientRect();
+    bar.scrollTo({ left: bar.scrollLeft + inner.left - outer.left - (outer.width - inner.width) / 2, behavior: 'smooth' });
+  }, [active]);
+
+  return (
+    <div
+      ref={barRef}
+      role="tablist"
+      className={`no-scrollbar flex gap-1 overflow-x-auto border-b border-linha bg-papel ${
+        sticky ? 'sticky -top-1 z-10 -mx-5 -mt-1 mb-6 px-5 pt-1 sm:-mx-7 sm:px-7' : 'mb-5'
+      }`}
+    >
+      {tabs.map((t) => (
+        <button
+          key={t.id}
+          type="button"
+          role="tab"
+          aria-selected={active === t.id}
+          onClick={() => onChange(t.id)}
+          className={`min-h-12 cursor-pointer border-b-4 px-3.5 font-bold whitespace-nowrap transition-colors -outline-offset-3! ${
+            active === t.id ? 'border-elo text-elo' : 'border-transparent text-suave hover:text-tinta'
+          }`}
+        >
+          {t.label}
+          {t.badge ? (
+            <span className="ml-2 inline-block min-w-6 rounded-lg bg-[#c0331a] px-1.5 text-center text-sm leading-6 text-white">{t.badge}</span>
+          ) : null}
+        </button>
+      ))}
+    </div>
+  );
+};
 
 export const Notice: React.FC<{ kind: 'error' | 'ok'; children: React.ReactNode }> = ({ kind, children }) => (
   <p

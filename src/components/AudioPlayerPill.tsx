@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Volume2, VolumeX } from 'lucide-react';
-import { oceanAudio } from '../utils/oceanAudio';
+import { DEFAULT_VOLUME, oceanAudio } from '../utils/oceanAudio';
 
 export const AudioPlayerPill: React.FC<{ className?: string }> = ({ className = '' }) => {
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
-  const [volume, setVolume] = useState<number>(0.4);
+  const [volume, setVolume] = useState<number>(DEFAULT_VOLUME);
 
   const toggleSound = () => {
     if (isPlaying) {

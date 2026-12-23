@@ -1,14 +1,19 @@
 import React, { useEffect, useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, Link2, MessageCircle, Navigation, Star, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Link2, MessageCircle, Navigation, ShieldCheck, Star, X } from 'lucide-react';
 import type { KioskMerchant } from '../types';
 import { api, type BusinessEvent, type Product } from '../lib/api';
+import { categoryMenu, findCategory } from '../lib/categories';
 import { formatDateRange, formatPrice } from '../lib/format';
-import { FALLBACK_IMAGE } from '../lib/placeholders';
-import { directionsUrl, merchantShareUrl } from '../lib/links';
+import { sized } from '../lib/images';
+import { directionsUrl, merchantShareUrl, whatsAppUrl } from '../lib/links';
 import { formatDecimal } from '../lib/mar';
+import { FALLBACK_IMAGE } from '../lib/placeholders';
 import { trackEvent } from '../lib/tracking';
-import { Loading, Modal, Tabs } from './ui/Modal';
+import { useMediaQuery } from '../lib/useMediaQuery';
 import { PlanBadge } from './PlanBadge';
+import { Loading, Modal } from './ui/Modal';
+import { Umbrella } from './Umbrella';
+import { WaterEdge } from './WaterEdge';
 
 interface Props {
   merchant: KioskMerchant | null;
@@ -17,40 +22,57 @@ interface Props {
   onReport?: (merchant: KioskMerchant) => void;
 }
 
+const PRICE_RANGE = { $: 'econômico', $$: 'moderado', $$$: 'premium' };
+
 const todayISO = () => new Date().toLocaleDateString('en-CA');
+const isOpenEnded = (ev: BusinessEvent) => ev.tipo === 'promocao' && !ev.dataFim;
+const isTyping = (target: EventTarget | null) => target instanceof Element && !!target.closest('input, textarea, select');
+
+const photoArrow =
+  'absolute top-1/2 z-10 flex h-12 w-12 -translate-y-1/2 cursor-pointer items-center justify-center rounded-xl bg-[#06283d]/75 text-white hover:bg-[#06283d]';
+
+const Arrows: React.FC<{ onMove: (delta: number) => void }> = ({ onMove }) => (
+  <>
+    <button type="button" onClick={() => onMove(-1)} aria-label="Foto anterior" className={`left-3 ${photoArrow}`}>
+      <ChevronLeft className="h-6 w-6" />
+    </button>
+    <button type="button" onClick={() => onMove(1)} aria-label="Próxima foto" className={`right-3 ${photoArrow}`}>
+      <ChevronRight className="h-6 w-6" />
+    </button>
+  </>
+);
 
 export const MerchantDetailModal: React.FC<Props> = ({ merchant, onClose, onReview, onReport }) => {
-  const [tab, setTab] = useState('fotos');
   const [index, setIndex] = useState(0);
   const [zoom, setZoom] = useState(false);
   const [produtos, setProdutos] = useState<Product[] | null>(null);
   const [eventos, setEventos] = useState<BusinessEvent[] | null>(null);
-  const [loadFailed, setLoadFailed] = useState(false);
+  const [menuFailed, setMenuFailed] = useState(false);
   const [copied, setCopied] = useState(false);
+  const wide = useMediaQuery('(min-width: 768px)');
 
   const id = merchant?.id;
 
   useEffect(() => {
     if (!id) return;
-    setTab('fotos');
     setIndex(0);
     setZoom(false);
     setProdutos(null);
     setEventos(null);
-    setLoadFailed(false);
+    setMenuFailed(false);
     setCopied(false);
     trackEvent(id, 'visita');
     let cancelled = false;
     Promise.allSettled([api.fetchProdutos(id), api.fetchEventosDoComerciante(id)]).then(([p, e]) => {
       if (cancelled) return;
       setProdutos(p.status === 'fulfilled' ? p.value.filter((x) => x.ativo) : []);
+      setMenuFailed(p.status === 'rejected');
       const hoje = todayISO();
       setEventos(
         e.status === 'fulfilled'
-          ? e.value.filter((x) => (x.dataFim || x.dataInicio) >= hoje).sort((a, b) => a.dataInicio.localeCompare(b.dataInicio))
-          : []
+          ? e.value.filter((x) => isOpenEnded(x) || (x.dataFim || x.dataInicio) >= hoje).sort((a, b) => a.dataInicio.localeCompare(b.dataInicio))
+          : null
       );
-      if (p.status === 'rejected' && e.status === 'rejected') setLoadFailed(true);
     });
     return () => {
       cancelled = true;
@@ -64,7 +86,7 @@ export const MerchantDetailModal: React.FC<Props> = ({ merchant, onClose, onRevi
   useEffect(() => {
     if (!merchant) return;
     const onKey = (e: KeyboardEvent) => {
-      if (tab !== 'fotos' && !zoom) return;
+      if (isTyping(e.target)) return;
       if (e.key === 'ArrowRight') go(1);
       else if (e.key === 'ArrowLeft') go(-1);
       else if (e.key === 'Escape' && zoom) {
@@ -74,7 +96,7 @@ export const MerchantDetailModal: React.FC<Props> = ({ merchant, onClose, onRevi
     };
     document.addEventListener('keydown', onKey, true);
     return () => document.removeEventListener('keydown', onKey, true);
-  }, [merchant, tab, zoom, total]);
+  }, [merchant, zoom, total]);
 
   if (!merchant) return null;
 
@@ -94,162 +116,205 @@ export const MerchantDetailModal: React.FC<Props> = ({ merchant, onClose, onRevi
     }
   };
 
-  const tabs = [
-    { id: 'fotos', label: total > 1 ? `Fotos (${total})` : 'Fotos' },
-    { id: 'cardapio', label: produtos ? `Cardápio (${produtos.length})` : 'Cardápio' },
-    { id: 'promocoes', label: eventos ? `Promoções e eventos (${eventos.length})` : 'Promoções e eventos' },
-  ];
+  const category = findCategory(merchant.category);
+  const offers = eventos ?? (merchant.promo ? [{ id: 'capa', titulo: merchant.promo } as BusinessEvent] : []);
+  const facts = [
+    ['Endereço', merchant.distanceOrAddress !== merchant.beach && merchant.distanceOrAddress],
+    ['Horário', merchant.hours],
+    ['Preço', merchant.priceRange && `${merchant.priceRange}, ${PRICE_RANGE[merchant.priceRange]}`],
+    ['O que tem', merchant.amenities.join(', ')],
+  ].filter(([, value]) => value);
 
-  const photoArrow = 'absolute top-1/2 z-10 flex h-12 w-12 -translate-y-1/2 cursor-pointer items-center justify-center rounded-xl bg-[#06283d]/75 text-white hover:bg-[#06283d]';
+  const prints = (
+    <div className="relative">
+      <div className="na-areia -rotate-1 bg-white p-2">
+        <div className="relative aspect-4/3 overflow-hidden bg-areia-clara">
+          <button type="button" onClick={() => setZoom(true)} aria-label="Ampliar foto" className="absolute inset-0 h-full w-full cursor-zoom-in -outline-offset-3!">
+            <img
+              src={sized(photos[index], 1000)}
+              alt={`${merchant.name}, foto ${index + 1} de ${total}`}
+              className="h-full w-full object-cover"
+              referrerPolicy="no-referrer"
+            />
+          </button>
+          {total > 1 && (
+            <>
+              <Arrows onMove={go} />
+              <span className="legenda-foto absolute right-3 bottom-3 font-bold">
+                {index + 1} de {total}
+              </span>
+            </>
+          )}
+        </div>
+      </div>
+      {total > 1 && (
+        <ul className="no-scrollbar mt-4 flex gap-2.5 p-1 max-md:-mx-5 max-md:overflow-x-auto max-md:px-5 md:flex-wrap">
+          {photos.map((url, i) => (
+            <li key={url} className="shrink-0">
+              <button
+                type="button"
+                onClick={() => setIndex(i)}
+                aria-label={`Ver foto ${i + 1}`}
+                aria-current={i === index}
+                className={`block h-13 w-17 cursor-pointer bg-white p-1 shadow-[4px_2px_0_var(--sombra)] ${i === index ? 'outline-3 outline-elo' : ''}`}
+              >
+                <img src={sized(url, 200)} alt="" className="h-full w-full object-cover" loading="lazy" referrerPolicy="no-referrer" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+
+  const linkButton = 'inline-flex min-h-11 cursor-pointer items-center gap-1.5';
 
   return (
     <>
-      <Modal open onClose={onClose} wide fullMobile title={merchant.name} subtitle={`${merchant.category}, ${merchant.beach}`}>
-        <div className="mb-5 space-y-2">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <PlanBadge plan={merchant.plan} />
-            {merchant.reviewCount > 0 && (
-              <p className="flex items-center gap-1.5">
-                <Star className="h-5 w-5 fill-sol text-sol" aria-hidden="true" />
-                <strong>{formatDecimal(merchant.rating)}</strong>
-                <span className="text-suave">em {merchant.reviewCount} avaliações</span>
-              </p>
-            )}
-          </div>
-          {merchant.specialty && <p className="text-lg leading-snug">{merchant.specialty}</p>}
-          {merchant.hours && <p>{merchant.hours}</p>}
-          {merchant.distanceOrAddress && <p>{merchant.distanceOrAddress}</p>}
-          {merchant.amenities.length > 0 && <p className="text-suave">{merchant.amenities.join(', ')}</p>}
-        </div>
-
-        <Tabs tabs={tabs} active={tab} onChange={setTab} />
-
-        {tab === 'fotos' && (
-          <div className="space-y-3">
-            <div className="relative aspect-16/10 overflow-hidden rounded-xl bg-areia-clara">
-              <button type="button" onClick={() => setZoom(true)} aria-label="Ampliar foto" className="absolute inset-0 h-full w-full cursor-zoom-in -outline-offset-3!">
-                <img src={photos[index]} alt={`${merchant.name}, foto ${index + 1} de ${total}`} className="h-full w-full object-cover" referrerPolicy="no-referrer" />
-              </button>
-              {total > 1 && (
-                <>
-                  <button type="button" onClick={() => go(-1)} aria-label="Foto anterior" className={`left-3 ${photoArrow}`}>
-                    <ChevronLeft className="h-6 w-6" />
-                  </button>
-                  <button type="button" onClick={() => go(1)} aria-label="Próxima foto" className={`right-3 ${photoArrow}`}>
-                    <ChevronRight className="h-6 w-6" />
-                  </button>
-                  <span className="legenda-foto absolute right-3 bottom-3 font-bold">
-                    {index + 1} de {total}
-                  </span>
-                </>
+      <Modal
+        open
+        large
+        fullMobile
+        asideWide
+        onClose={onClose}
+        title={merchant.name}
+        aside={
+          wide && (
+            <div className="absolute inset-0 overflow-hidden bg-areia">
+              <p className="bg-raso px-8 pt-7 pb-1 font-display text-xl leading-tight font-bold text-white">{merchant.beach}</p>
+              <WaterEdge className="h-12! lg:h-14!" />
+              {category && (
+                <Umbrella color={category.color} turn={category.turn} thing={category.thing} className="abre absolute -right-12 -bottom-14 w-80" />
               )}
+              <div className="px-7 pt-1">{prints}</div>
             </div>
-            {total > 1 && (
-              <div className="flex gap-2 overflow-x-auto p-1">
-                {photos.map((url, i) => (
-                  <button
-                    key={url}
-                    type="button"
-                    onClick={() => setIndex(i)}
-                    aria-label={`Ver foto ${i + 1}`}
-                    aria-current={i === index}
-                    className={`h-16 w-22 shrink-0 cursor-pointer overflow-hidden rounded-lg ${i === index ? 'ring-3 ring-elo' : 'opacity-75 hover:opacity-100'}`}
-                  >
-                    <img src={url} alt="" className="h-full w-full object-cover" loading="lazy" referrerPolicy="no-referrer" />
-                  </button>
-                ))}
-              </div>
-            )}
-            {merchant.photos.length <= 1 && <p className="text-suave">Este lugar ainda não adicionou mais fotos.</p>}
+          )
+        }
+        heading={
+          <div className="min-w-0">
+            <h2 className="pb-0.5 text-[1.75rem] sm:text-[2.125rem]">
+              {merchant.name}
+              {merchant.verified && <ShieldCheck className="ml-2 inline h-6 w-6 align-[-2px] text-verde" aria-label="Verificado" />}
+            </h2>
+            <p className="mt-1 text-suave">{wide ? merchant.category : `${merchant.category}, ${merchant.beach}`}</p>
           </div>
-        )}
+        }
+        footer={
+          <div className="flex gap-3">
+            <a href={whatsAppUrl(merchant)} target="_blank" rel="noreferrer" onClick={() => trackEvent(merchant.id, 'whatsapp')} className="botao flex-1 px-3">
+              <MessageCircle className="h-5 w-5 shrink-0" />
+              <span>
+                <span className="max-lg:sr-only">Falar no </span>WhatsApp
+              </span>
+            </a>
+            <a href={directionsUrl(merchant)} target="_blank" rel="noreferrer" onClick={() => trackEvent(merchant.id, 'rota')} className="botao botao--linha flex-1 px-3">
+              <Navigation className="h-5 w-5 shrink-0" />
+              Como chegar
+            </a>
+          </div>
+        }
+      >
+        {!wide && <div className="-mx-5 -mt-1 mb-6 overflow-hidden bg-areia px-5 pt-6 pb-7">{prints}</div>}
 
-        {tab === 'cardapio' &&
-          (loadFailed ? (
-            <p className="text-telha">Não foi possível carregar o cardápio agora. Tente de novo em instantes.</p>
-          ) : produtos === null ? (
-            <Loading />
-          ) : produtos.length === 0 ? (
-            <p className="text-suave">Este lugar ainda não publicou o cardápio.</p>
+        <p className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <PlanBadge plan={merchant.plan} />
+          {merchant.reviewCount > 0 ? (
+            <span className="flex items-center gap-1.5">
+              <Star className="h-5 w-5 fill-sol text-sol" aria-hidden="true" />
+              <strong>{formatDecimal(merchant.rating)}</strong>
+              <span className="text-suave">
+                em {merchant.reviewCount} {merchant.reviewCount === 1 ? 'avaliação' : 'avaliações'}
+              </span>
+            </span>
           ) : (
-            <ul className="divide-y divide-linha">
-              {produtos.map((p) => (
-                <li key={p.id} className="flex items-baseline justify-between gap-5 py-4 first:pt-0">
-                  <div className="min-w-0">
-                    <p className="text-lg leading-snug font-bold">
-                      {p.nome}
-                      {p.destaque && <Star className="ml-2 inline h-5 w-5 fill-sol align-[-3px] text-sol" aria-label="Destaque" />}
+            <span className="text-suave">Novo no SAQUA ON</span>
+          )}
+        </p>
+        {merchant.specialty && <p className="mt-3 text-xl leading-snug">{merchant.specialty}</p>}
+
+        {offers.length > 0 && (
+          <section aria-label="Promoções e eventos" className="mt-6 rounded-xl bg-sol px-5 text-noite">
+            <ul className="divide-y divide-[#06283d]/25">
+              {offers.map((ev) => (
+                <li key={ev.id} className="py-4">
+                  <p className="font-display text-[1.4375rem] leading-tight font-bold">{ev.titulo}</p>
+                  {ev.dataInicio && (
+                    <p className="mt-1">
+                      {ev.tipo === 'promocao' ? 'Promoção' : 'Evento'}, {isOpenEnded(ev) && 'desde '}
+                      {formatDateRange(ev.dataInicio, ev.dataFim || null)}
+                      {ev.horario ? `, ${ev.horario}` : ''}
                     </p>
-                    {p.descricao && <p className="mt-1 text-suave">{p.descricao}</p>}
-                  </div>
-                  <strong className="shrink-0 text-right text-lg">{formatPrice(p.preco, p.aPartirDe)}</strong>
-                </li>
-              ))}
-            </ul>
-          ))}
-
-        {tab === 'promocoes' &&
-          (loadFailed ? (
-            <p className="text-telha">Não foi possível carregar as promoções agora. Tente de novo em instantes.</p>
-          ) : eventos === null ? (
-            <Loading />
-          ) : eventos.length === 0 ? (
-            <p className="text-suave">Nenhuma promoção ou evento ativo no momento.</p>
-          ) : (
-            <ul className="divide-y divide-linha">
-              {eventos.map((ev) => (
-                <li key={ev.id} className="py-4 first:pt-0">
-                  <p className="text-suave">
-                    {ev.tipo === 'promocao' ? 'Promoção' : 'Evento'}, {formatDateRange(ev.dataInicio, ev.dataFim || null)}
-                    {ev.horario ? `, ${ev.horario}` : ''}
-                  </p>
-                  <p className="mt-0.5 text-lg leading-snug font-bold">{ev.titulo}</p>
+                  )}
                   {ev.descricao && <p className="mt-1">{ev.descricao}</p>}
                   {ev.linkUrl && (
-                    <a href={ev.linkUrl} target="_blank" rel="noreferrer" className="elo mt-1 inline-block text-elo">
+                    <a href={ev.linkUrl} target="_blank" rel="noreferrer" className="elo mt-1 inline-block">
                       Saiba mais
                     </a>
                   )}
                 </li>
               ))}
             </ul>
-          ))}
+          </section>
+        )}
 
-        <div className="mt-7 grid gap-3 sm:grid-cols-2">
-          <a
-            href={`https://wa.me/${merchant.whatsAppNumber}?text=${encodeURIComponent(`Olá! Vi o perfil do ${merchant.name} no app SAQUA ON e gostaria de tirar uma dúvida!`)}`}
-            target="_blank"
-            rel="noreferrer"
-            onClick={() => trackEvent(merchant.id, 'whatsapp')}
-            className="botao sm:col-span-2"
-          >
-            <MessageCircle className="h-5 w-5" />
-            Falar no WhatsApp
-          </a>
-          <a href={directionsUrl(merchant)} target="_blank" rel="noreferrer" onClick={() => trackEvent(merchant.id, 'rota')} className="botao botao--linha">
-            <Navigation className="h-5 w-5" />
-            Como chegar
-          </a>
-          <button type="button" onClick={copyLink} className="botao botao--linha">
-            {copied ? <Check className="h-5 w-5" /> : <Link2 className="h-5 w-5" />}
-            {copied ? 'Link copiado!' : 'Copiar link do perfil'}
-          </button>
-        </div>
-
-        {(onReview || onReport) && (
-          <div className="mt-5 flex items-center justify-center gap-8">
-            {onReview && (
-              <button type="button" onClick={() => onReview(merchant)} className="elo min-h-11 cursor-pointer text-elo">
-                Avaliar este lugar
-              </button>
-            )}
-            {onReport && (
-              <button type="button" onClick={() => onReport(merchant)} className="min-h-11 cursor-pointer text-suave underline underline-offset-4 hover:text-telha">
-                Denunciar
-              </button>
+        <section className="mt-8">
+          <h3 className="text-[1.625rem]">{categoryMenu(merchant.category)}</h3>
+          <div className="mt-3">
+            {menuFailed ? (
+              <p className="text-telha">Não foi possível carregar os preços agora. Tente de novo em instantes.</p>
+            ) : produtos === null ? (
+              <Loading />
+            ) : produtos.length === 0 ? (
+              <p className="text-suave">Este lugar ainda não publicou os preços.</p>
+            ) : (
+              <ul className="divide-y divide-linha border-y border-linha">
+                {produtos.map((p) => (
+                  <li key={p.id} className="flex items-baseline justify-between gap-5 py-3.5">
+                    <div className="min-w-0">
+                      <p className="text-lg leading-snug font-bold">
+                        {p.nome}
+                        {p.destaque && <Star className="ml-2 inline h-5 w-5 fill-sol align-[-3px] text-sol" aria-label="Destaque" />}
+                      </p>
+                      {p.descricao && <p className="mt-0.5 text-suave">{p.descricao}</p>}
+                    </div>
+                    <strong className="shrink-0 text-right text-lg">{formatPrice(p.preco, p.aPartirDe)}</strong>
+                  </li>
+                ))}
+              </ul>
             )}
           </div>
+        </section>
+
+        {facts.length > 0 && (
+          <section className="mt-8">
+            <h3 className="text-[1.625rem]">Sobre o lugar</h3>
+            <dl className="mt-3 divide-y divide-linha border-y border-linha">
+              {facts.map(([label, value]) => (
+                <div key={label} className="grid grid-cols-[6rem_1fr] gap-3 py-3">
+                  <dt className="text-suave">{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
         )}
+
+        <div className="mt-5 flex flex-wrap items-center gap-x-7">
+          {onReview && (
+            <button type="button" onClick={() => onReview(merchant)} className={`${linkButton} elo text-elo`}>
+              Avaliar este lugar
+            </button>
+          )}
+          <button type="button" onClick={copyLink} className={`${linkButton} elo text-elo`}>
+            {copied ? <Check className="h-5 w-5" /> : <Link2 className="h-5 w-5" />}
+            {copied ? 'Link copiado!' : 'Copiar link'}
+          </button>
+          {onReport && (
+            <button type="button" onClick={() => onReport(merchant)} className={`${linkButton} text-suave underline underline-offset-4 hover:text-telha`}>
+              Denunciar
+            </button>
+          )}
+        </div>
       </Modal>
 
       {zoom && (
@@ -257,17 +322,8 @@ export const MerchantDetailModal: React.FC<Props> = ({ merchant, onClose, onRevi
           <button type="button" onClick={() => setZoom(false)} aria-label="Fechar foto ampliada" className="absolute top-4 right-4 z-10 flex h-12 w-12 cursor-pointer items-center justify-center rounded-xl bg-[#06283d]/75 text-white hover:bg-mar">
             <X className="h-6 w-6" />
           </button>
-          {total > 1 && (
-            <>
-              <button type="button" onClick={() => go(-1)} aria-label="Foto anterior" className={`left-3 ${photoArrow}`}>
-                <ChevronLeft className="h-6 w-6" />
-              </button>
-              <button type="button" onClick={() => go(1)} aria-label="Próxima foto" className={`right-3 ${photoArrow}`}>
-                <ChevronRight className="h-6 w-6" />
-              </button>
-            </>
-          )}
-          <img src={photos[index]} alt={`${merchant.name}, foto ${index + 1} de ${total}`} className="max-h-full max-w-full rounded-lg object-contain" referrerPolicy="no-referrer" />
+          {total > 1 && <Arrows onMove={go} />}
+          <img src={sized(photos[index], 1600)} alt={`${merchant.name}, foto ${index + 1} de ${total}`} className="max-h-full max-w-full rounded-lg object-contain" referrerPolicy="no-referrer" />
         </div>
       )}
     </>

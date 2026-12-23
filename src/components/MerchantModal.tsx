@@ -4,7 +4,7 @@ import { SaquaOnLogo } from './Logo';
 import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
 import { api } from '../lib/api';
-import { categoryColor } from '../lib/categories';
+import { CATEGORIES, categoryColor } from '../lib/categories';
 import {
   translateDbError,
   validateBusinessName,
@@ -14,28 +14,29 @@ import {
   formatWhatsappDisplay,
 } from '../lib/validation';
 import type { MerchantCategory, PlanCode } from '../types';
-import { Loading, Modal, Notice } from './ui/Modal';
+import { Choice, Loading, Modal, Notice } from './ui/Modal';
 import { Umbrella } from './Umbrella';
 
 interface MerchantModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onComplete: (businessId: string) => void;
   defaultPlan?: PlanCode;
 }
 
-const CATEGORIAS: { value: MerchantCategory; label: string }[] = [
-  { value: 'Quiosque', label: 'Quiosque de Praia' },
-  { value: 'Restaurante', label: 'Restaurante / Bar' },
-  { value: 'Escola de Surf', label: 'Escola de Surf / Aluguel' },
-  { value: 'Pousada', label: 'Pousada / Hotel' },
-  { value: 'Ambulante', label: 'Ambulante Credenciado' },
-];
+const CATEGORY_LABELS: Record<MerchantCategory, string> = {
+  Quiosque: 'Quiosque',
+  Restaurante: 'Restaurante ou bar',
+  'Escola de Surf': 'Escola de surf ou aluguel',
+  Pousada: 'Pousada ou hotel',
+  Ambulante: 'Ambulante',
+};
 
 const OUTRA_REGIAO = 'outra';
 
 const inputClass = (hasError: boolean) => `campo ${hasError ? 'border-telha!' : ''}`;
 
-export const MerchantModal: React.FC<MerchantModalProps> = ({ isOpen, onClose, defaultPlan = 'pago' }) => {
+export const MerchantModal: React.FC<MerchantModalProps> = ({ isOpen, onClose, onComplete, defaultPlan = 'pago' }) => {
   const uid = useId();
   const { user, profile, openAuthModal, refreshProfile } = useAuth();
   const { beaches, plans, refreshMerchants } = useData();
@@ -51,7 +52,7 @@ export const MerchantModal: React.FC<MerchantModalProps> = ({ isOpen, onClose, d
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [done, setDone] = useState<{ nome: string; plan: PlanCode; phone: string; praia: string } | null>(null);
+  const [done, setDone] = useState<{ id: string; nome: string; plan: PlanCode; phone: string; praia: string } | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -95,7 +96,7 @@ export const MerchantModal: React.FC<MerchantModalProps> = ({ isOpen, onClose, d
 
     setSubmitting(true);
     try {
-      await api.criarComerciante({
+      const { id } = await api.criarComerciante({
         usuarioId: user.id,
         nome: nameRes.value,
         categoria: category,
@@ -108,6 +109,7 @@ export const MerchantModal: React.FC<MerchantModalProps> = ({ isOpen, onClose, d
       });
       await Promise.all([refreshMerchants(), refreshProfile()]);
       setDone({
+        id,
         nome: nameRes.value,
         plan: selectedPlan,
         phone: formatWhatsappDisplay(phoneRes.value),
@@ -193,13 +195,15 @@ export const MerchantModal: React.FC<MerchantModalProps> = ({ isOpen, onClose, d
                 ))}
               </dl>
 
-              <button
-                type="button"
-                onClick={onClose}
-                className="botao botao--mar w-full"
-              >
-                Concluir e voltar à navegação
-              </button>
+              <p className="text-lg">Agora coloque fotos, horário e preços: é isso que faz o cliente escolher você.</p>
+              <div className="grid gap-3">
+                <button type="button" onClick={() => onComplete(done.id)} className="botao">
+                  Completar meu perfil
+                </button>
+                <button type="button" onClick={onClose} className="botao botao--linha">
+                  Deixar para depois
+                </button>
+              </div>
             </div>
           ) : (
             <form onSubmit={handleSubmit} noValidate className="space-y-5">
@@ -221,6 +225,17 @@ export const MerchantModal: React.FC<MerchantModalProps> = ({ isOpen, onClose, d
                 />
                 {errorText('nome')}
               </div>
+
+              <Choice
+                label="Que tipo de lugar é o seu?"
+                value={category}
+                options={CATEGORIES.map((c) => ({
+                  value: c.id,
+                  label: CATEGORY_LABELS[c.id],
+                  art: <Umbrella color={c.color} turn={c.turn} className="w-9" />,
+                }))}
+                onChange={setCategory}
+              />
 
               <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
                 <div>
@@ -254,24 +269,6 @@ export const MerchantModal: React.FC<MerchantModalProps> = ({ isOpen, onClose, d
 
               <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
                 <div>
-                  <label htmlFor={`${uid}-categoria`} className="mb-1.5 block font-bold">
-                    Categoria
-                  </label>
-                  <select
-                    id={`${uid}-categoria`}
-                    value={category}
-                    onChange={(e) => setCategory(e.target.value as MerchantCategory)}
-                    className={inputClass(false)}
-                  >
-                    {CATEGORIAS.map((c) => (
-                      <option key={c.value} value={c.value}>
-                        {c.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
                   <label htmlFor={`${uid}-praia`} className="mb-1.5 block font-bold">
                     Praia de atuação
                   </label>
@@ -289,9 +286,7 @@ export const MerchantModal: React.FC<MerchantModalProps> = ({ isOpen, onClose, d
                     <option value={OUTRA_REGIAO}>Outra região de Saquarema</option>
                   </select>
                 </div>
-              </div>
 
-              <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2 sm:items-end">
                 <div>
                   <label htmlFor={`${uid}-instagram`} className="mb-1.5 block font-bold">
                     Instagram <span className="font-normal text-suave">(opcional)</span>
@@ -309,24 +304,24 @@ export const MerchantModal: React.FC<MerchantModalProps> = ({ isOpen, onClose, d
                   />
                   {errorText('instagram')}
                 </div>
+              </div>
 
-                <div>
-                  <label htmlFor={`${uid}-endereco`} className="mb-1.5 block font-bold">
-                    Endereço / referência <span className="font-normal text-suave">(opcional)</span>
-                  </label>
-                  <input
-                    id={`${uid}-endereco`}
-                    type="text"
-                    maxLength={200}
-                    placeholder="Ex: Posto 1, em frente ao palco"
-                    value={endereco}
-                    onChange={(e) => setEndereco(e.target.value)}
-                    aria-invalid={Boolean(errors.endereco)}
-                    aria-describedby={described('endereco')}
-                    className={inputClass(Boolean(errors.endereco))}
-                  />
-                  {errorText('endereco')}
-                </div>
+              <div>
+                <label htmlFor={`${uid}-endereco`} className="mb-1.5 block font-bold">
+                  Endereço ou referência <span className="font-normal text-suave">(opcional)</span>
+                </label>
+                <input
+                  id={`${uid}-endereco`}
+                  type="text"
+                  maxLength={200}
+                  placeholder="Ex: Posto 1, em frente ao palco"
+                  value={endereco}
+                  onChange={(e) => setEndereco(e.target.value)}
+                  aria-invalid={Boolean(errors.endereco)}
+                  aria-describedby={described('endereco')}
+                  className={inputClass(Boolean(errors.endereco))}
+                />
+                {errorText('endereco')}
               </div>
 
               <div>

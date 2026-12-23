@@ -7,7 +7,7 @@ import { MyBusinessList } from './MyBusinessList';
 interface AccountMenuProps {
   onOpenMerchantModal: () => void;
   onOpenAppPreview: () => void;
-  onEditBusiness?: (id: string) => void;
+  onEditBusiness: (id: string) => void;
   onOpenAdmin?: () => void;
 }
 
@@ -73,8 +73,8 @@ export const AccountMenu: React.FC<AccountMenuProps> = ({ onOpenMerchantModal, o
           </div>
 
           <div className="border-b border-linha px-3 py-4">
-            <p className="mb-1 font-bold">Meus estabelecimentos</p>
-            <MyBusinessList userId={user.id} onEdit={onEditBusiness && ((id) => run(() => onEditBusiness(id))())} />
+            <p className="mb-1.5 font-bold">Meus estabelecimentos</p>
+            <MyBusinessList userId={user.id} onEdit={(id) => run(() => onEditBusiness(id))()} />
           </div>
 
           <div className="pt-2">

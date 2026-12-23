@@ -196,13 +196,12 @@ const EventForm: React.FC<{
       <div>
         <p className="mb-1.5 font-bold">Foto (opcional)</p>
         <PhotoUploader
-          urls={form.imagemUrl ? [form.imagemUrl] : []}
-          onChange={([url = '']) => {
+          url={form.imagemUrl}
+          onChange={(url) => {
             uploaded.current.add(url);
             set({ imagemUrl: url });
           }}
           folder="eventos"
-          max={1}
           deferRemove
         />
       </div>

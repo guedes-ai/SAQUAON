@@ -3,6 +3,8 @@ import { useData } from '../context/DataContext';
 import { getInitials } from '../lib/format';
 import { Star, ChevronDown } from 'lucide-react';
 
+const TILTS = ['-rotate-1', 'rotate-[0.7deg]', '-rotate-[0.5deg]'];
+
 export const SocialProofAndFaq: React.FC = () => {
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const { testimonials } = useData();
@@ -35,23 +37,19 @@ export const SocialProofAndFaq: React.FC = () => {
       {testimonials.length > 0 && (
         <div className="lado mb-[clamp(64px,8vw,120px)]">
           <h2 className="titulo max-w-[15em]">Aprovado por surfistas, banhistas e comerciantes</h2>
-          <div className="mt-10 grid gap-x-12 gap-y-10 md:grid-cols-3">
-            {testimonials.map((item) => (
-              <figure key={item.id} className="flex flex-col border-t-2 border-tinta pt-5">
+          <div className="mt-10 grid gap-x-8 gap-y-7 md:grid-cols-3">
+            {testimonials.map((item, i) => (
+              <figure key={item.id} className={`na-areia flex flex-col bg-papel p-6 lg:p-8 ${TILTS[i % TILTS.length]}`}>
                 <p className="flex gap-1" aria-label={`${item.rating} de 5 estrelas`}>
-                  {[...Array(item.rating)].map((_, i) => (
-                    <Star key={i} className="h-5 w-5 fill-current" aria-hidden="true" />
+                  {[...Array(item.rating)].map((_, star) => (
+                    <Star key={star} className="h-6 w-6 fill-sol text-sol" aria-hidden="true" />
                   ))}
                 </p>
                 <blockquote className="mt-4 text-xl leading-normal">{item.content}</blockquote>
                 <figcaption className="mt-auto flex items-center gap-3 pt-6">
-                  {item.avatar ? (
-                    <img src={item.avatar} alt="" className="h-13 w-13 shrink-0 rounded-xl object-cover" loading="lazy" referrerPolicy="no-referrer" />
-                  ) : (
-                    <span className="flex h-13 w-13 shrink-0 items-center justify-center rounded-xl bg-mar font-bold text-white">
-                      {getInitials(item.author)}
-                    </span>
-                  )}
+                  <span className="flex h-13 w-13 shrink-0 items-center justify-center rounded-xl bg-mar font-bold text-white" aria-hidden="true">
+                    {getInitials(item.author.replace(/\s*[(&].*$/, ''))}
+                  </span>
                   <span className="leading-snug">
                     <strong className="block">{item.author}</strong>
                     <span className="text-suave">
