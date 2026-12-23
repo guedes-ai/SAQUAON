@@ -274,7 +274,7 @@ git push
 - **Fotos:** Wikimedia Commons e Unsplash. Os autores e as licenças estão no rodapé do site.
 - **Mapa:** colaboradores do OpenStreetMap.
 - **Previsão do mar e do tempo:** Open-Meteo.
-- **Letras:** Gabarito e Atkinson Hyperlegible Next. A Montserrat é só da logo.
+- **Letras:** Gabarito e Atkinson Hyperlegible Next. A Montserrat é só da logo: o site usa as versões `-leve.woff`, que têm só as letras do português, e os `.ttf` completos ficam para os arquivos SVG da logo.
 - **Ícones:** Lucide.
 
 ## Ideias para o futuro

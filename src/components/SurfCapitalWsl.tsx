@@ -64,7 +64,7 @@ export const SurfCapitalWsl: React.FC<SurfCapitalWslProps> = ({ onOpenAppPreview
               ))}
             </ul>
           ) : (
-            <p className="mt-10 border-t-2 border-tinta/80 pt-8 text-xl">
+            <p className={`mt-10 border-t-2 border-tinta/80 pt-8 text-xl ${loading ? 'min-h-80' : ''}`}>
               {loading ? 'Carregando eventos...' : error ?? 'Nenhum evento marcado por enquanto.'}
             </p>
           )}

@@ -103,7 +103,7 @@ export default function App() {
       />
 
       <main key={route} className="flex-1 page-enter">
-        <Suspense fallback={<div className="min-h-[60vh]" aria-busy="true" />}>
+        <Suspense fallback={<div className="min-h-dvh" aria-busy="true" />}>
         {route === 'inicio' && (
           <>
             <Hero />

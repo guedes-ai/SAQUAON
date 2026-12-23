@@ -31,7 +31,7 @@ export const BeachRadar: React.FC<BeachRadarProps> = ({ selectedBeachId, onFilte
         beachId={activeBeach?.id ?? 'itauna'}
         where={activeBeach ? beachWhere(activeBeach) : 'em Saquarema'}
         picker={
-          <div role="group" aria-label="Escolha a praia" className="mb-7 flex min-h-12 flex-wrap gap-2 sm:mb-9">
+          <div role="group" aria-label="Escolha a praia" className={`mb-7 flex flex-wrap gap-2 sm:mb-9 ${loading ? 'min-h-26 min-[520px]:min-h-12' : ''}`}>
             {inCoastOrder(beaches).map((beach) => (
               <button
                 key={beach.id}

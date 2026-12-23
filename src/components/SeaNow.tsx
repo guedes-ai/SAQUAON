@@ -6,6 +6,17 @@ import type { SeaConditions } from '../types';
 import { SeaCanvas } from './SeaCanvas';
 import { SeaCredit } from './SeaCredit';
 
+const WAITING: SeaConditions = {
+  lagoon: false,
+  waveHeight: 1,
+  wavePeriod: 8,
+  waterTemp: 24,
+  airTemp: 24,
+  windSpeed: 10,
+  windFrom: 45,
+  tide: { rising: true, until: '12h', level: 0 },
+};
+
 const WaveNumber: React.FC<{ sea?: SeaConditions }> = ({ sea }) => {
   if (!sea) return <p className="altura invisible" aria-hidden="true">0,0</p>;
   if (sea.lagoon) return <p className="altura altura--palavra">Sem ondas</p>;
@@ -55,6 +66,8 @@ export const SeaNow: React.FC<SeaNowProps> = ({ id, beachId, where, fallbackTitl
   const shore = useRef<HTMLSpanElement>(null);
   const now = sea?.beaches[beachId];
   const failed = !now && seaStatus === 'erro';
+  const waiting = !sea && !failed;
+  const facts = waiting ? WAITING : now;
 
   return (
     <section id={id} className="praia sob-topo sobre-mar">
@@ -62,8 +75,8 @@ export const SeaNow: React.FC<SeaNowProps> = ({ id, beachId, where, fallbackTitl
         {picker}
         <div className="agua-grade" aria-live={picker ? 'polite' : undefined}>
           <div>
-            <h1 className="agua-titulo">{failed && fallbackTitle ? fallbackTitle : seaHeadline(where, now)}</h1>
-            {now && <SeaCredit className="mt-2" />}
+            <h1 className={`agua-titulo ${waiting ? 'max-[500px]:min-h-[2lh]' : ''}`}>{failed && fallbackTitle ? fallbackTitle : seaHeadline(where, now)}</h1>
+            {facts && <SeaCredit className="mt-2" />}
             {failed ? (
               <div className="mt-6 max-w-md">
                 <p className="text-lg">A previsão do mar não carregou. Tente de novo em instantes.</p>
@@ -81,8 +94,12 @@ export const SeaNow: React.FC<SeaNowProps> = ({ id, beachId, where, fallbackTitl
           </div>
 
           <div>
-            {now && <SeaFacts sea={now} />}
-            {now && wavePace(now) && <p className="mt-5">{wavePace(now)}</p>}
+            {facts && (
+              <div className={waiting ? 'invisible' : undefined}>
+                <SeaFacts sea={facts} />
+                {wavePace(facts) && <p className="mt-5">{wavePace(facts)}</p>}
+              </div>
+            )}
             {(now?.waveHeight ?? 0) >= BIG_SEA_METERS && <p className="mt-4 text-lg font-bold">Mar grande. Evite entrar na água.</p>}
             {action}
           </div>

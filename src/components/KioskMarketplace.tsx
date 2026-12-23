@@ -109,6 +109,7 @@ export const KioskMarketplace: React.FC<KioskMarketplaceProps> = ({
     })
     .sort((x, y) => (sortBy === 'nota' ? y.rating - x.rating || y.reviewCount - x.reviewCount : 0));
 
+  const waiting = loading && merchants.length === 0;
   const total = filteredMerchants.length;
   const mapped = filteredMerchants.filter((m) => typeof m.lat === 'number' && typeof m.lng === 'number').length;
   const hasFeatured = sortBy === 'padrao' && filteredMerchants.some(isFeatured);
@@ -116,7 +117,7 @@ export const KioskMarketplace: React.FC<KioskMarketplaceProps> = ({
   const inviteFillsRow = !onMap && total % 2 === 1;
   const note = onMap
     ? 'Toque em um guarda-sol para ver o lugar.'
-    : hasFeatured && 'Lugares com selo Destaque são parceiros do SAQUA ON e aparecem primeiro.';
+    : (waiting || hasFeatured) && 'Lugares com selo Destaque são parceiros do SAQUA ON e aparecem primeiro.';
 
   const resetFilters = () => {
     setSearchQuery('');
@@ -192,7 +193,7 @@ export const KioskMarketplace: React.FC<KioskMarketplaceProps> = ({
           </nav>
 
           <div className="flex min-h-13 flex-wrap items-center gap-x-4 gap-y-1 max-sm:w-full sm:min-w-0 sm:flex-1 xl:basis-full">
-            <p aria-live="polite" className="max-xl:mr-auto">
+            <p aria-live="polite" className={`${note ? 'max-xl:mr-auto' : 'mr-auto'} ${waiting ? 'invisible' : ''}`}>
               <strong>
                 {total} {total === 1 ? 'lugar' : 'lugares'}
               </strong>
@@ -229,12 +230,17 @@ export const KioskMarketplace: React.FC<KioskMarketplaceProps> = ({
           </div>
         </div>
 
-        {onMap ? null : loading && merchants.length === 0 ? (
+        {onMap ? null : waiting ? (
           <ul aria-label="Carregando os lugares" className="grid gap-x-12 md:grid-cols-2">
             {[0, 1, 2, 3].map((i) => (
-              <li key={i} className="flex gap-5 border-t border-linha py-7">
-                <div className="h-56 w-[45%] animate-pulse bg-papel" />
-                <div className="h-7 flex-1 animate-pulse bg-papel" />
+              <li key={i} className="@container border-t border-linha py-7">
+                <div className="grid animate-pulse gap-x-6 gap-y-5 @min-[520px]:grid-cols-[minmax(0,9fr)_minmax(0,11fr)]">
+                  <div className="aspect-16/10 bg-papel @min-[520px]:aspect-auto @min-[520px]:min-h-78" />
+                  <div className="h-56 @min-[520px]:h-auto">
+                    <div className="h-7 w-3/4 bg-papel" />
+                    <div className="mt-3 h-5 w-1/2 bg-papel" />
+                  </div>
+                </div>
               </li>
             ))}
           </ul>

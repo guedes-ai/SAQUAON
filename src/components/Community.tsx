@@ -193,6 +193,17 @@ export const Community: React.FC<CommunityProps> = ({ onReport }) => {
       </div>
       <WaterEdge />
 
+      {posts === null && (
+        <div className="lado relative -mt-12 flex gap-4 overflow-hidden pt-3 pb-8 md:-mt-16 md:gap-6" aria-hidden="true">
+          {TILTS.slice(0, 6).map((tilt, i) => (
+            <div key={i} className={`na-areia w-[42vw] max-w-[270px] shrink-0 grow bg-white p-2 md:w-[180px] ${tilt}`}>
+              <div className="aspect-square bg-[#e5e9eb]" />
+              <div className="mt-2 mb-1 h-5.5" />
+            </div>
+          ))}
+        </div>
+      )}
+
       {fotos.length > 0 && (
         <div className="relative -mt-12 md:-mt-16">
           <h2 className="sr-only">Fotos recentes</h2>
@@ -222,7 +233,9 @@ export const Community: React.FC<CommunityProps> = ({ onReport }) => {
 
           {error && <p className="mb-5 text-telha" role="alert">{error}</p>}
           {posts === null ? (
-            <Loading />
+            <div className="min-h-dvh">
+              <Loading />
+            </div>
           ) : visiblePosts.length === 0 ? (
             <div className="border-2 border-dashed border-tinta/45 px-6 py-14 text-center">
               {filtroPraia ? (
