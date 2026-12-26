@@ -176,6 +176,16 @@ Sem a chave, o site funciona normalmente e o CAPTCHA fica desligado. Para ligar:
 
 Ligue os dois lados juntos. Se só o Supabase estiver ligado, o cadastro e o login falham.
 
+## Segurança
+
+As proteções do navegador ficam no `vercel.json` e só valem no site publicado:
+
+- **`Content-Security-Policy`:** a lista de endereços de onde o site pode carregar código, letras, fotos e dados. O navegador barra o resto.
+- **`X-Frame-Options`:** impede que outro site mostre o SAQUA ON dentro dele.
+- **`Permissions-Policy`:** desliga câmera, microfone e localização, que o site não usa.
+
+Para usar um serviço novo de fora, coloque o endereço dele nessa lista. Código escrito direto no `index.html` também é barrado: use um arquivo na pasta `public/`, como o `tema.js`, que liga o modo escuro.
+
 ## Onde mexer
 
 | Quero mudar | Onde fica |
@@ -194,6 +204,7 @@ Ligue os dois lados juntos. Se só o Supabase estiver ligado, o cadastro e o log
 | Som das ondas | `src/utils/oceanAudio.ts` (o volume inicial é `DEFAULT_VOLUME`) |
 | Ícone da aba | `favicon.svg`, `favicon.ico` e `apple-touch-icon.png`, na pasta `public/` |
 | Foto e texto da prévia do link | `public/previa-do-link.jpg` (1200 x 630) e as linhas `og:` do `index.html` |
+| Endereços de fora que o site pode usar | `Content-Security-Policy` em `vercel.json` |
 | Fontes e palavras da busca de eventos | `FONTES`, `PARECE_EVENTO` e `NAO_E_EVENTO` em `api/noticias.ts` |
 | Nome, preço e itens dos planos | tabela `planos` no Supabase |
 
@@ -203,7 +214,7 @@ O link para o Open-Meteo, perto dos números do mar, é uma exigência da licen�
 
 ```
 api/             busca de eventos nas notícias (roda no servidor)
-public/          logos, ícones, letras e fotos
+public/          logos, ícones, letras, fotos e modo escuro (tema.js)
 src/
   App.tsx        páginas e janelas do site
   index.css      cores, letras e estilos
@@ -266,6 +277,7 @@ git push
 - **A foto não sobe:** confira se existe a pasta `fotos` no Storage e leia a mensagem que aparece na tela.
 - **"A busca não respondeu agora" na aba Eventos:** os portais estão fora do ar. O cadastro na mão continua funcionando.
 - **Não aparece o painel do administrador:** a conta ainda não é de administrador, ou falta sair e entrar de novo.
+- **Funciona no computador, mas não no site publicado:** falta colocar o endereço do serviço na `Content-Security-Policy` do `vercel.json`.
 - **Cadastro falha com CAPTCHA:** falta a Site Key no site ou a Secret Key no Supabase.
 
 ## Créditos
