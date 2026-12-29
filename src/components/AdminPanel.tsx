@@ -89,7 +89,7 @@ export const AdminPanel: React.FC<{ open: boolean; onClose: () => void; onChange
 
   const tabs: { id: TabId; label: string; badge?: number }[] = [
     { id: 'resumo', label: 'Resumo' },
-    { id: 'eventos', label: 'Eventos', badge: inbox.pending.length },
+    { id: 'eventos', label: 'Eventos', badge: inbox.toReview },
     { id: 'denuncias', label: 'Denúncias', badge: openReports },
     { id: 'estabelecimentos', label: 'Estabelecimentos' },
     { id: 'usuarios', label: 'Usuários' },
@@ -177,7 +177,7 @@ const OverviewTab: React.FC<{
   if (error) return <Notice kind="error">{error}</Notice>;
   if (!summary) return <Loading />;
 
-  const eventsToApprove = inbox.pending.length;
+  const eventsToApprove = inbox.toReview;
   const allClear = !inbox.searching && !inbox.searchFailed && eventsToApprove + summary.openReports + summary.pendingPlans === 0;
 
   return (
@@ -187,7 +187,7 @@ const OverviewTab: React.FC<{
         <SummaryCard
           value={inbox.searching ? '...' : inbox.searchFailed ? '–' : eventsToApprove}
           label="Eventos para aprovar"
-          hint={inbox.searching ? 'Procurando nas notícias' : inbox.searchFailed ? 'A busca não respondeu' : 'Ver eventos'}
+          hint={inbox.searching ? 'Procurando nas notícias' : inbox.searchFailed ? 'A busca não respondeu' : inbox.changes.length > 0 ? 'Tem data que pode ter mudado' : 'Ver eventos'}
           attention={eventsToApprove > 0}
           onClick={onGoEvents}
         />

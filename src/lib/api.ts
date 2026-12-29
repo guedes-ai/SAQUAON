@@ -285,9 +285,10 @@ export interface CityEvent {
   descricao: string;
   linkUrl: string;
   imagemUrl: string;
+  atualizadoEm: string;
 }
 
-export type CityEventInput = Omit<CityEvent, 'id'> & { id?: string };
+export type CityEventInput = Omit<CityEvent, 'id' | 'atualizadoEm'> & { id?: string };
 
 export interface Post {
   id: string;
@@ -880,12 +881,12 @@ export function createApi(client: SupabaseClient) {
   async function adminFetchEventos(): Promise<CityEvent[]> {
     const { data, error } = await client
       .from('eventos')
-      .select('id, titulo, categoria, data_inicio, data_fim, horario, local, descricao, link_url, imagem_url')
+      .select('id, titulo, categoria, data_inicio, data_fim, horario, local, descricao, link_url, imagem_url, atualizado_em')
       .is('comerciante_id', null)
       .eq('tipo', 'evento')
       .order('data_inicio');
     if (error) throw error;
-    return ((data ?? []) as Omit<EventoRow, 'slug' | 'selo'>[]).map((r) => ({
+    return ((data ?? []) as (Omit<EventoRow, 'slug' | 'selo'> & { atualizado_em: string })[]).map((r) => ({
       id: r.id,
       titulo: r.titulo,
       categoria: r.categoria ?? 'Música & Cultura',
@@ -896,6 +897,7 @@ export function createApi(client: SupabaseClient) {
       descricao: r.descricao ?? '',
       linkUrl: r.link_url ?? '',
       imagemUrl: r.imagem_url ?? '',
+      atualizadoEm: r.atualizado_em,
     }));
   }
 

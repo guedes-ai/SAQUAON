@@ -29,7 +29,7 @@ O visual é a praia de Saquarema vista de cima: mar em movimento, areia e guarda
 **Para administradores**
 
 - Painel no menu da conta, com resumo, eventos, denúncias, estabelecimentos e usuários.
-- O site procura eventos nas notícias e sugere. Só entra na agenda o que o administrador aprovar.
+- O site procura eventos nas notícias e sugere. Também avisa quando a data de um evento da agenda muda. Só vale o que o administrador aprovar.
 
 ## Tecnologias
 
@@ -152,6 +152,7 @@ O comerciante só **pede** o plano: quem ativa é o administrador, na aba Estabe
 - O arquivo `api/noticias.ts` lê as notícias públicas da Prefeitura, do ErreJota Notícias e da Folha do Leste, separa as que parecem evento em Saquarema e procura a data no texto. Não usa chave e não grava nada.
 - A busca roda quando o administrador abre o painel. No site publicado, a resposta vale por 30 minutos.
 - **Confira antes de aprovar:** a data pode vir errada ou faltando.
+- **Data que mudou:** se uma notícia mais nova trouxer outra data para um evento da agenda, o aviso aparece no topo de **Para aprovar**. **Conferir e trocar** abre o evento já com a data nova, e **Manter a data** esconde o aviso, só naquele navegador. Notícia sobre poucos dias de um evento longo, como a programação de um fim de semana, não conta como mudança. Cancelamento, ou adiamento sem data nova, não gera aviso.
 - As sugestões descartadas ficam guardadas só no navegador de quem descartou.
 - Use só o título e o link da notícia. O texto e as fotos são dos portais.
 

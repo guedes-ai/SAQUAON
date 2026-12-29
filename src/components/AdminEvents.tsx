@@ -5,11 +5,13 @@ import { api, EVENT_CATEGORIES, type CityEvent, type CityEventInput, type EventC
 import { formatDateRange, todayISO } from '../lib/format';
 import {
   fetchEventNews,
+  findDateChanges,
   groupNews,
   isSameEvent,
   newsLinks,
   readDecisions,
   saveDecisions,
+  type DateChange,
   type EventSuggestion,
 } from '../lib/novidades';
 import { translateDbError } from '../lib/validation';
@@ -66,9 +68,14 @@ export function useEventInbox() {
     });
   }, []);
 
-  const inAgenda = new Set((events ?? []).map((e) => e.linkUrl));
-  const suggestions = groupNews(report?.items ?? []).filter((s) => !newsLinks(s).some((link) => inAgenda.has(link)));
+  const keepDate = useCallback((change: DateChange) => setDecisions((old) => ({ ...old, [change.key]: 'descartado' })), []);
+
+  const items = report?.items ?? [];
+  const changes = findDateChanges(events ?? [], items, todayISO()).filter((c) => !decisions[c.key]);
+  const settled = new Set([...(events ?? []).map((e) => e.linkUrl), ...changes.map((c) => c.news.link)]);
+  const suggestions = groupNews(items).filter((s) => !newsLinks(s).some((link) => settled.has(link)));
   const decisionOf = (s: EventSuggestion) => newsLinks(s).map((link) => decisions[link]).find(Boolean);
+  const pending = suggestions.filter((s) => !decisionOf(s));
 
   return {
     report,
@@ -79,7 +86,10 @@ export function useEventInbox() {
     eventsError,
     loadEvents,
     decide,
-    pending: suggestions.filter((s) => !decisionOf(s)),
+    keepDate,
+    changes,
+    pending,
+    toReview: changes.length + pending.length,
     discarded: suggestions.filter((s) => decisionOf(s) === 'descartado'),
   };
 }
@@ -228,7 +238,7 @@ const ExternalLink: React.FC<{ href: string; className: string; children: React.
 
 export const EventsTab: React.FC<{ inbox: EventInbox }> = ({ inbox }) => {
   const { refreshEvents } = useData();
-  const { report, events, pending, discarded } = inbox;
+  const { report, events, changes, pending, discarded } = inbox;
   const [view, setView] = useState<View>('aprovar');
   const [editing, setEditing] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ kind: 'error' | 'ok'; text: string } | null>(null);
@@ -316,6 +326,35 @@ export const EventsTab: React.FC<{ inbox: EventInbox }> = ({ inbox }) => {
     );
   };
 
+  const renderChange = (c: DateChange) => (
+    <li key={c.key} className={cardCls}>
+      <div>
+        <p className="mb-4 rounded-xl bg-sol px-4 py-2.5 font-bold text-noite">
+          A data pode ter mudado. Na agenda está {period(c.event.dataInicio, lastDay(c.event))}.
+        </p>
+        <p className={dateCls}>{period(c.startDate, c.endDate)}</p>
+        <p className="mt-1.5 text-lg font-bold">{c.event.titulo}</p>
+        <p className="mt-1 text-suave">
+          {c.news.source}, {shortDate(c.news.publishedAt)}: “{c.news.title}”.
+          {c.news.dateText && <> Data tirada do trecho “{c.news.dateText}”.</>}
+        </p>
+      </div>
+      {editing === c.key ? (
+        <EventForm
+          initial={{ ...c.event, dataInicio: c.startDate, dataFim: c.endDate === c.startDate ? '' : c.endDate, linkUrl: c.linkUrl }}
+          onCancel={() => setEditing(null)}
+          onSaved={(event) => saved(event.titulo, 'foi atualizado.')}
+        />
+      ) : (
+        <div className="flex flex-wrap gap-2.5">
+          <button type="button" className={btnPrimary} onClick={() => { setEditing(c.key); setMsg(null); }}>Conferir e trocar</button>
+          <ExternalLink href={c.news.link} className={btnGhost}>Ver notícia <ArrowUpRight className="h-5 w-5" /></ExternalLink>
+          <button type="button" className={btnGhost} onClick={() => inbox.keepDate(c)}>Manter a data</button>
+        </div>
+      )}
+    </li>
+  );
+
   const renderEvent = (e: CityEvent) => (
     <li key={e.id} className={cardCls}>
       <div>
@@ -338,7 +377,7 @@ export const EventsTab: React.FC<{ inbox: EventInbox }> = ({ inbox }) => {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="no-scrollbar flex gap-2 overflow-x-auto" role="group" aria-label="Filtrar eventos">
-          <Pill active={view === 'aprovar'} onClick={() => go('aprovar')}>Para aprovar ({pending.length})</Pill>
+          <Pill active={view === 'aprovar'} onClick={() => go('aprovar')}>Para aprovar ({inbox.toReview})</Pill>
           <Pill active={view === 'agenda'} onClick={() => go('agenda')}>Na agenda ({events?.length ?? 0})</Pill>
           {(discarded.length > 0 || view === 'descartados') && (
             <Pill active={view === 'descartados'} onClick={() => go('descartados')}>Descartados ({discarded.length})</Pill>
@@ -358,7 +397,8 @@ export const EventsTab: React.FC<{ inbox: EventInbox }> = ({ inbox }) => {
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="max-w-[34em]">
-              O site procura eventos nas notícias da Prefeitura, do ErreJota Notícias e da Folha do Leste. Nada vai para a agenda sem a sua aprovação.
+              O site procura eventos nas notícias da Prefeitura, do ErreJota Notícias e da Folha do Leste, e avisa se a data de um evento da agenda
+              mudar. Nada muda sem a sua aprovação.
             </p>
             <button type="button" disabled={inbox.searching} className={btnGhost} onClick={() => void inbox.search()}>
               <RefreshCw className={`h-5 w-5 ${inbox.searching ? 'animate-spin' : ''}`} />
@@ -371,8 +411,11 @@ export const EventsTab: React.FC<{ inbox: EventInbox }> = ({ inbox }) => {
           )}
           {(inbox.searching && !report) || (!events && !inbox.eventsError) ? (
             <Loading>Procurando nas notícias...</Loading>
-          ) : pending.length > 0 ? (
-            <ul className="space-y-4">{pending.map(renderSuggestion)}</ul>
+          ) : inbox.toReview > 0 ? (
+            <ul className="space-y-4">
+              {changes.map(renderChange)}
+              {pending.map(renderSuggestion)}
+            </ul>
           ) : (
             !inbox.searchFailed && <p className={emptyCls}>Nenhum evento novo nas notícias. Quando sair um, ele aparece aqui.</p>
           )}

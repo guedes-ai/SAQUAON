@@ -8,7 +8,9 @@ function parseISODate(iso: string) {
   return { y, m, d };
 }
 
-export const todayISO = (): string => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
+export const dayISO = (when: string | Date): string => new Date(when).toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
+
+export const todayISO = (): string => dayISO(new Date());
 
 export function formatDateRange(inicio: string, fim?: string | null, comAno = false): string {
   const a = parseISODate(inicio);

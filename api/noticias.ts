@@ -209,7 +209,7 @@ const NAO_E_EVENTO = new RegExp(
     'previsao do tempo', 'chuva', 'temporal', 'tempestade', 'alerta', 'temperatura', '°c', 'edita(?:l|is)', 'concurso', 'processo seletivo',
     '\\bvagas\\b', 'matricula', 'cadastro', 'creche', 'resultado', 'gabarito', 'policia', '\\bpres[oa]s?\\b', '\\bprende', 'trafico',
     '\\bmort[eo]s?\\b', '\\bmorre', 'acidente', 'eleic', 'eleitor', 'candidat', 'repasse', 'licitac', 'aviso de pauta', 'desistencia',
-    'cancelad[oa]', 'encerra', '\\bconquista', '\\bobras?\\b',
+    'cancelad[oa]', 'encerra', '\\bconquista', '\\bobras?\\b', 'interdi', 'transito',
   ].join('|')
 );
 const EM_SAQUAREMA = /saquarema|bacaxa|jacone|itauna|sampaio correa|vilatur/;
